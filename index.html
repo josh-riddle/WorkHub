@@ -1161,6 +1161,15 @@
         <button type="button" id="smartBenchToggleBtn" class="drawer-close" onclick="toggleSmartBenchFlex()">ON</button>
       </div>
 
+      <!-- PWA App Icon Exporter for Android WebAPK -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:#e2e8f0;">PWA App Icons</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Export 192px & 512px PNGs for GitHub repo</div>
+        </div>
+        <button type="button" class="inline-add-btn" onclick="exportPwaPngIcons()">Download PNGs</button>
+      </div>
+
       <!-- Visual Weekly Routine Template Editor (Accordion) -->
       <div style="border-top:1px solid var(--border-subtle); padding-top:11px; margin-top:11px;">
         <button type="button" onclick="toggleRoutineEditorAccordion()" style="width:100%; display:flex; justify-content:space-between; align-items:center; background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:10px; padding:9px 11px; color:var(--text-primary); cursor:pointer;">
@@ -1786,6 +1795,60 @@
     function manualSyncNow() {
       showToast('Syncing & sorting tasks...');
       apiGetSync(true);
+    }
+
+    function exportPwaPngIcons() {
+      const svgMarkup =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">' +
+          '<defs>' +
+            '<linearGradient id="whTop" x1="0%" y1="0%" x2="100%" y2="0%">' +
+              '<stop offset="0%" stop-color="#f97316"/>' +
+              '<stop offset="100%" stop-color="#facc15"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="whMid" x1="0%" y1="0%" x2="100%" y2="0%">' +
+              '<stop offset="0%" stop-color="#f43f5e"/>' +
+              '<stop offset="100%" stop-color="#ec4899"/>' +
+            '</linearGradient>' +
+            '<linearGradient id="whBot" x1="0%" y1="0%" x2="100%" y2="0%">' +
+              '<stop offset="0%" stop-color="#9333ea"/>' +
+              '<stop offset="100%" stop-color="#c084fc"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<rect width="512" height="512" rx="112" fill="#090b0f"/>' +
+          '<path d="M82 164 L174 77 H389 C417 77 435 95 435 123 V164 H82 Z" fill="none" stroke="url(#whTop)" stroke-width="38" stroke-linejoin="round"/>' +
+          '<rect x="82" y="164" width="87" height="87" fill="none" stroke="#fb923c" stroke-width="38"/>' +
+          '<rect x="169" y="164" width="266" height="87" fill="none" stroke="#fb923c" stroke-width="38"/>' +
+          '<rect x="82" y="251" width="87" height="87" fill="none" stroke="url(#whMid)" stroke-width="38"/>' +
+          '<rect x="169" y="251" width="266" height="87" fill="none" stroke="url(#whMid)" stroke-width="38"/>' +
+          '<path d="M82 338 H169 V430 H128 C100 430 82 412 82 384 Z" fill="none" stroke="url(#whBot)" stroke-width="38" stroke-linejoin="round"/>' +
+          '<path d="M169 338 H435 V343 L343 430 H169 Z" fill="none" stroke="url(#whBot)" stroke-width="38" stroke-linejoin="round"/>' +
+        '</svg>';
+
+      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = function() {
+        [192, 512].forEach(function(size, idx) {
+          setTimeout(function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, size, size);
+            canvas.toBlob(function(pngBlob) {
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(pngBlob);
+              a.download = 'icon-' + size + '.png';
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            }, 'image/png');
+          }, idx * 350);
+        });
+        URL.revokeObjectURL(url);
+        showToast('Downloaded icon-192.png & icon-512.png');
+      };
+      img.src = url;
     }
 
     function closeRoutineModal() {
