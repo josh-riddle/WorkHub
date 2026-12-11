@@ -1,8 +1,11 @@
-const CACHE_NAME = 'workhub-shell-v1';
+const CACHE_NAME = 'workhub-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', function(event) {
