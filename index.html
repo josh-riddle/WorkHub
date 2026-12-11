@@ -289,7 +289,7 @@
 
     /* ================= EXPANDABLE TOP DRAWERS ================= */
     .top-drawer-host {
-      padding: 0 14px;
+      padding: 0;
     }
 
     .top-drawer {
@@ -298,6 +298,8 @@
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 12px;
+      max-height: 48vh;
+      overflow-y: auto;
       animation: fadeSlide 0.16s ease-out;
     }
 
@@ -418,16 +420,7 @@
       bottom: 0;
       width: 4px;
       background: var(--border-strong);
-    }
-
-    .block-rail-progress {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 4px;
-      background: #f43f5e;
-      box-shadow: 0 0 8px rgba(244, 63, 94, 0.8);
-      z-index: 2;
+      z-index: 1;
     }
 
     /* Category Accent Themes */
@@ -475,8 +468,9 @@
 
     /* Live Active Card Outline */
     .block-card.is-now {
-      border-color: rgba(244, 63, 94, 0.55);
-      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.2);
+      border-color: rgba(244, 63, 94, 0.6);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.08) 0%, var(--bg-card) 100%);
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.22);
     }
 
     /* Completed Block State */
@@ -541,6 +535,18 @@
       border: 1px solid var(--border-subtle);
       padding: 3px 8px;
       border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .accordion-arrow {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+
+    .accordion-chip.open .accordion-arrow {
+      transform: rotate(180deg);
     }
 
     .block-title {
@@ -551,10 +557,21 @@
       letter-spacing: -0.01em;
     }
 
+    .title-count-repair {
+      color: #c084fc;
+      font-weight: 700;
+    }
+
     .block-sub {
       font-size: 13px;
       color: var(--text-secondary);
       line-height: 1.35;
+    }
+
+    .block-sub.clamp-single {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .card-footer-row {
@@ -671,6 +688,31 @@
       color: var(--text-muted);
     }
 
+    .check-label.clamp-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .repair-notes-box {
+      margin: -2px 0 4px 25px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(9, 11, 15, 0.65);
+      border: 1px solid rgba(168, 85, 247, 0.24);
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .repair-notes-line {
+      margin-bottom: 2px;
+    }
+
+    .repair-notes-line:last-child {
+      margin-bottom: 0;
+    }
+
     .check-tag {
       font-size: 10.5px;
       font-weight: 700;
@@ -710,7 +752,7 @@
       cursor: pointer;
     }
 
-    /* ================= HORIZONTAL-SCROLL WEEKLY GRID (FITS VISIBLE VIEWPORT HEIGHT) ================= */
+    /* ================= HORIZONTAL-SCROLL WEEKLY GRID ================= */
     .weekly-scroll-shell {
       flex: 1;
       height: calc(100dvh - 235px);
@@ -1030,7 +1072,7 @@
         </div>
 
         <button type="button" class="header-gear-btn" onclick="openRoutineModal()" aria-label="Sync & Routine Settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
 
@@ -1039,10 +1081,10 @@
 
       <!-- 7-Day Selector Strip -->
       <div class="day-strip" id="dayStrip"></div>
-    </header>
 
-    <!-- Expandable Top Pill Drawers -->
-    <div class="top-drawer-host" id="topDrawerHost"></div>
+      <!-- Expandable Top Pill Drawers (Sticky inside header below days) -->
+      <div class="top-drawer-host" id="topDrawerHost"></div>
+    </header>
 
     <!-- Main Timeline / Weekly Grid Viewport -->
     <main class="main-viewport" id="mainViewHost"></main>
@@ -1084,20 +1126,37 @@
     <div class="modal-sheet">
       <div class="drawer-header">
         <div class="drawer-title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Google Sync & Routine Controls</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>WorkHub Settings & Controls</span>
         </div>
         <button type="button" class="drawer-close" onclick="closeRoutineModal()">Done</button>
       </div>
-      <div class="form-group">
-        <label class="form-label">Google Apps Script Web App URL (/exec)</label>
-        <div style="display:flex; gap:6px;">
-          <input type="url" class="form-control" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-          <button type="button" class="inline-add-btn" onclick="saveSyncUrl()">Sync</button>
+
+      <!-- Google Workspace Sync & Task Sorter Card -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:#e2e8f0; display:flex; align-items:center; gap:6px;">
+              <span style="width:7px; height:7px; border-radius:50%; background:#10b981; display:inline-block;"></span>
+              <span>Google Tasks & Sheets Connected</span>
+            </div>
+            <div id="syncStatusNote" style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
+              Synced • Auto-sorts @default inbox on refresh
+            </div>
+          </div>
+          <button type="button" class="inline-add-btn" onclick="manualSyncNow()">Sync Now</button>
         </div>
-        <div id="syncStatusNote" style="font-size:11px; color:var(--text-muted); margin-top:5px;">
-          Paste your deployed Apps Script URL to sync TARPLEY: Repairs, TARPLEY: Social & Sheets.
+      </div>
+
+      <!-- Smart Bench Auto-Flex Preference -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Smart Bench Flex</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Convert future Repair blocks to Open Floor Sales when queue is empty</div>
         </div>
+        <button type="button" id="smartBenchToggleBtn" class="drawer-close" onclick="toggleSmartBenchFlex()">ON</button>
+      </div>
+
       <!-- Visual Weekly Routine Template Editor (Accordion) -->
       <div style="border-top:1px solid var(--border-subtle); padding-top:11px; margin-top:11px;">
         <button type="button" onclick="toggleRoutineEditorAccordion()" style="width:100%; display:flex; justify-content:space-between; align-items:center; background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:10px; padding:9px 11px; color:var(--text-primary); cursor:pointer;">
@@ -1147,7 +1206,12 @@
     const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const JS_DAY_MAP = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const STORAGE_KEY = 'workhub_state_v4';
-    const SYNC_URL_KEY = 'workhub_gas_url';
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwckwMCH3fYTmlx1npocd2HX7nTy84JP_RJbTyBdrbh7R3O3bkNWILtOkY35d9doCPp/exec';
+    let lastSyncTimeStr = null;
+
+    function getSyncUrl() {
+      return DEFAULT_SYNC_URL;
+    }
 
     const ICONS = {
       wrench: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
@@ -1230,22 +1294,9 @@
       Sun: []
     };
 
-    const DEFAULT_REPAIRS = [
-      { id: 'rep-1', title: 'Jeff Slentz — Taylor Acoustic BT2 (Setup & lower saddle, $65)', due: 'Due Fri', done: false },
-      { id: 'rep-2', title: 'Marcus Vance — Fender Player Stratocaster (Restring 10-46 & intonation)', due: 'Due Sat', done: false }
-    ];
-
-    const DEFAULT_SOCIAL_AGENDA = [
-      { id: 'soc-a1', text: 'Film 2 short-form guitar demos / riff hooks', done: false },
-      { id: 'soc-a2', text: 'Shoot 1 bench tip or gear spotlight clip', done: false },
-      { id: 'soc-a3', text: 'Schedule weekend posts in Meta Business Suite', done: false }
-    ];
-
-    const DEFAULT_SOCIAL_IDEAS = [
-      { id: 'soc-i1', tag: 'Bench Tip', text: 'Why fresh strings won’t fix a high nut slot (quick 20-sec demo)', used: false },
-      { id: 'soc-i2', tag: 'Showroom', text: 'Blindfold acoustic shootout: $400 vs $1,800 dreadnought', used: false },
-      { id: 'soc-i3', tag: 'Funny', text: 'POV: Customer says "I just need one pack of strings" on a Saturday', used: false }
-    ];
+    const DEFAULT_REPAIRS = [];
+    const DEFAULT_SOCIAL_AGENDA = [];
+    const DEFAULT_SOCIAL_IDEAS = [];
 
     let state = loadState();
 
@@ -1271,6 +1322,7 @@
         expandedInline: {},
         completed: {},
         oneOffHolds: {},
+        smartBenchFlex: true,
         schedule: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
         repairs: JSON.parse(JSON.stringify(DEFAULT_REPAIRS)),
         socialAgenda: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_AGENDA)),
@@ -1330,9 +1382,10 @@
       const base = JSON.parse(JSON.stringify(state.schedule[day] || []));
       const holds = state.oneOffHolds[day] || [];
       const activeRepairs = getActiveRepairs();
+      const flexEnabled = state.smartBenchFlex !== false;
 
       base.forEach(function(b) {
-        if (b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDay(day)) {
+        if (flexEnabled && b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDay(day)) {
           b.cat = 'open';
           b.title = 'OPEN: Floor Sales (Bench Clear)';
           b.sub = 'Repair queue clear • Available for floor sales';
@@ -1405,10 +1458,12 @@
       const hasRepairBlock = blocks.some(function(b) { return b.isSmartRepair; });
       if (hasRepairBlock) {
         (state.repairs || []).forEach(function(r) {
+          const parsed = splitRepairText(r);
           items.push({
             type: 'repair',
             id: r.id,
-            title: r.title,
+            title: parsed.cleanTitle,
+            notes: parsed.cleanNotes,
             tag: 'Bench',
             done: !!r.done
           });
@@ -1417,6 +1472,87 @@
 
       const doneCount = items.filter(function(i) { return i.done; }).length;
       return { doneCount: doneCount, totalCount: items.length, items: items };
+    }
+
+    /* ================= REPAIR DESCRIPTION CLEANUP HELPERS ================= */
+    let expandedRepairNotes = {};
+
+    function splitRepairText(r) {
+      const rawTitle = String((r && r.title) || '').trim();
+      const rawNotes = String((r && r.notes) || '').trim();
+      if (rawNotes) {
+        return { cleanTitle: rawTitle, cleanNotes: rawNotes };
+      }
+      const emIdx = rawTitle.indexOf(' — ');
+      if (emIdx !== -1) {
+        return {
+          cleanTitle: rawTitle.slice(0, emIdx).trim(),
+          cleanNotes: rawTitle.slice(emIdx + 3).trim()
+        };
+      }
+      const lineIdx = rawTitle.search(/\r?\n/);
+      if (lineIdx !== -1) {
+        return {
+          cleanTitle: rawTitle.slice(0, lineIdx).trim(),
+          cleanNotes: rawTitle.slice(lineIdx + 1).trim()
+        };
+      }
+      return { cleanTitle: rawTitle, cleanNotes: '' };
+    }
+
+    function formatRepairNotesHtml(notesStr) {
+      if (!notesStr) return '';
+      const formatted = notesStr
+        .replace(/\s+(Customer:|Phone:|Acct\s*#:|Item:|Serial\s*#:|Service:|Notes?:)/gi, '\n$1')
+        .split(/\r?\n/)
+        .map(function(s) { return s.trim(); })
+        .filter(Boolean);
+
+      return formatted.map(function(line) {
+        const colonIdx = line.indexOf(':');
+        if (colonIdx > 0 && colonIdx < 16) {
+          const key = line.slice(0, colonIdx + 1);
+          const val = line.slice(colonIdx + 1).trim();
+          return '<div class="repair-notes-line"><strong style="color:#cbd5e1;">' + escapeHtml(key) + '</strong> ' + escapeHtml(val) + '</div>';
+        }
+        return '<div class="repair-notes-line">' + escapeHtml(line) + '</div>';
+      }).join('');
+    }
+
+    function toggleRepairNotes(key) {
+      expandedRepairNotes[key] = !expandedRepairNotes[key];
+      render();
+    }
+
+    function renderRepairChecklistRow(r, scopePrefix, badgeText, stopProp) {
+      const parsed = splitRepairText(r);
+      const noteKey = scopePrefix + ':' + r.id;
+      const isNoteOpen = !!expandedRepairNotes[noteKey];
+      const stopAttr = stopProp ? 'event.stopPropagation(); ' : '';
+
+      const infoBtnHtml = parsed.cleanNotes
+        ? '<button type="button" class="check-tag" style="border:1px solid rgba(168,85,247,0.32); background:rgba(168,85,247,0.12); color:#d8b4fe; cursor:pointer;" onclick="' + stopAttr + 'event.stopPropagation(); toggleRepairNotes(\'' + noteKey + '\')">' + (isNoteOpen ? '▲ Info' : '▼ Info') + '</button>'
+        : '';
+
+      const notesDrawerHtml = (parsed.cleanNotes && isNoteOpen)
+        ? '<div class="repair-notes-box" onclick="' + stopAttr + 'event.stopPropagation()">' + formatRepairNotesHtml(parsed.cleanNotes) + '</div>'
+        : '';
+
+      return (
+        '<div>' +
+          '<div class="check-row" onclick="' + stopAttr + 'toggleRepairItem(\'' + r.id + '\')">' +
+            '<div class="check-left">' +
+              '<span class="circle-check' + (r.done ? ' checked' : '') + '">' + (r.done ? '✓' : '') + '</span>' +
+              '<span class="check-label clamp-title' + (r.done ? ' done' : '') + '">' + escapeHtml(parsed.cleanTitle) + '</span>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+              infoBtnHtml +
+              '<span class="check-tag">' + escapeHtml(badgeText) + '</span>' +
+            '</div>' +
+          '</div>' +
+          notesDrawerHtml +
+        '</div>'
+      );
     }
 
     /* ================= USER ACTIONS ================= */
@@ -1612,16 +1748,40 @@
     }
 
     function openRoutineModal() {
-      const savedUrl = localStorage.getItem(SYNC_URL_KEY) || '';
-      document.getElementById('syncUrlInput').value = savedUrl;
       routineEditorDay = state.selectedDay || getRealTodayDay();
       isRoutineEditorOpen = false;
       const body = document.getElementById('routineEditorBody');
       const chev = document.getElementById('routineEditorChevron');
+      const note = document.getElementById('syncStatusNote');
+      const flexBtn = document.getElementById('smartBenchToggleBtn');
       if (body) body.style.display = 'none';
       if (chev) chev.textContent = '▼ Edit Blocks';
+      if (note) {
+        note.textContent = lastSyncTimeStr
+          ? ('Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks')
+          : 'Connected • Auto-sorts @default tasks on refresh';
+      }
+      if (flexBtn) {
+        const isOn = state.smartBenchFlex !== false;
+        flexBtn.textContent = isOn ? 'ON' : 'OFF';
+        flexBtn.style.color = isOn ? '#34d399' : 'var(--text-secondary)';
+        flexBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
+      }
       renderRoutineEditor();
       document.getElementById('routineModal').classList.add('open');
+    }
+
+    function toggleSmartBenchFlex() {
+      state.smartBenchFlex = (state.smartBenchFlex === false);
+      saveState();
+      openRoutineModal();
+      render();
+      showToast('Smart Bench Flex: ' + (state.smartBenchFlex ? 'ON' : 'OFF'));
+    }
+
+    function manualSyncNow() {
+      showToast('Syncing & sorting tasks...');
+      apiGetSync(true);
     }
 
     function closeRoutineModal() {
@@ -1726,18 +1886,6 @@
       showToast('Removed block');
     }
 
-    function saveSyncUrl() {
-      const url = document.getElementById('syncUrlInput').value.trim();
-      localStorage.setItem(SYNC_URL_KEY, url);
-      closeRoutineModal();
-      if (url) {
-        showToast('Syncing with Google...');
-        apiGetSync();
-      } else {
-        showToast('Sync URL cleared');
-      }
-    }
-
     function resetDemoState() {
       localStorage.removeItem(STORAGE_KEY);
       state = loadState();
@@ -1747,8 +1895,8 @@
     }
 
     /* ================= GOOGLE APPS SCRIPT SYNC ================= */
-    function apiGetSync() {
-      const url = localStorage.getItem(SYNC_URL_KEY);
+    function apiGetSync(isManual) {
+      const url = getSyncUrl();
       if (!url) return;
       fetch(url)
         .then(function(r) { return r.json(); })
@@ -1760,14 +1908,20 @@
           if (data.completed && typeof data.completed === 'object') state.completed = data.completed;
           if (data.oneOffHolds && typeof data.oneOffHolds === 'object') state.oneOffHolds = data.oneOffHolds;
           if (data.schedule && typeof data.schedule === 'object') state.schedule = data.schedule;
+          lastSyncTimeStr = minsToTimeStr(getRealNowMinutes());
+          const note = document.getElementById('syncStatusNote');
+          if (note) note.textContent = 'Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks';
           saveState();
           render();
+          if (isManual) showToast('Synced with Google Workspace');
         })
-        .catch(function() {});
+        .catch(function() {
+          if (isManual) showToast('Sync check failed — offline?');
+        });
     }
 
     function apiPostSync(payload) {
-      const url = localStorage.getItem(SYNC_URL_KEY);
+      const url = getSyncUrl();
       if (!url) return;
       fetch(url, {
         method: 'POST',
@@ -1847,9 +2001,17 @@
         const rowsHtml = prog.items.length === 0
           ? '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">No scheduled action items for ' + state.selectedDay + '.</div>'
           : prog.items.map(function(item) {
+              if (item.type === 'repair') {
+                return renderRepairChecklistRow(
+                  { id: item.id, title: item.title, notes: item.notes, done: item.done },
+                  'done',
+                  item.tag,
+                  false
+                );
+              }
               const fn = item.type === 'block'
                 ? 'toggleBlockComplete(\'' + item.id + '\')'
-                : (item.type === 'repair' ? 'toggleRepairItem(\'' + item.id + '\')' : 'toggleSocialAgenda(\'' + item.id + '\')');
+                : 'toggleSocialAgenda(\'' + item.id + '\')';
               return (
                 '<div class="check-row" onclick="' + fn + '">' +
                   '<div class="check-left">' +
@@ -1870,17 +2032,11 @@
             '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
           '</div>';
       } else if (state.openTopDrawer === 'bench') {
-        const rowsHtml = (state.repairs || []).map(function(r) {
-          return (
-            '<div class="check-row" onclick="toggleRepairItem(\'' + r.id + '\')">' +
-              '<div class="check-left">' +
-                '<span class="circle-check' + (r.done ? ' checked' : '') + '">' + (r.done ? '✓' : '') + '</span>' +
-                '<span class="check-label' + (r.done ? ' done' : '') + '">' + escapeHtml(r.title) + '</span>' +
-              '</div>' +
-              '<span class="check-tag">' + escapeHtml(r.due) + '</span>' +
-            '</div>'
-          );
-        }).join('');
+        const rowsHtml = (state.repairs || []).length === 0
+          ? '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">No active repairs in queue.</div>'
+          : (state.repairs || []).map(function(r) {
+              return renderRepairChecklistRow(r, 'bench', r.due, false);
+            }).join('');
 
         host.innerHTML =
           '<div class="top-drawer">' +
@@ -1977,46 +2133,48 @@
         const minHeight = Math.round(88 + Math.sqrt(durMins) * 4.2);
 
         const isNow = isViewingToday && simMins >= b.start && simMins < b.end;
-        const progressPct = isNow ? Math.min(100, Math.max(4, Math.round(((simMins - b.start) / durMins) * 100))) : 0;
 
-        let displayTitle = b.title;
+        let displayTitleHtml = escapeHtml(b.title);
         let displaySub = b.sub;
+        let clampSub = false;
         let isCompleted = !!state.completed[b.id];
         let isAccordion = false;
         let accordionChip = '';
+        const isExpanded = !!state.expandedInline[b.id];
 
         if (b.isSmartRepair && b.cat === 'repair') {
           isAccordion = true;
           if (activeRepairs.length > 0) {
-            displayTitle = 'BUSY: Repair Bench (' + activeRepairs.length + ' Active)';
-            displaySub = 'Next up: ' + activeRepairs[0].title + ' (' + activeRepairs[0].due + ')';
-            accordionChip = '▼ Bench Queue';
+            const nextParsed = splitRepairText(activeRepairs[0]);
+            displayTitleHtml = 'BUSY: Repair Bench <span class="title-count-repair">(' + activeRepairs.length + ' Active)</span>';
+            displaySub = 'Next up: ' + nextParsed.cleanTitle + ' (' + activeRepairs[0].due + ')';
+            clampSub = true;
+            accordionChip = '<span class="accordion-arrow">▼</span><span>Bench Queue</span>';
           } else {
             isCompleted = true;
-            displayTitle = 'BUSY: Repair Bench (0 Active)';
+            displayTitleHtml = 'BUSY: Repair Bench <span class="title-count-repair">(0 Active)</span>';
             displaySub = 'All queued repairs finished for today';
             accordionChip = '✓ Bench Clear';
           }
         } else if (b.isSocialBlock) {
           isAccordion = true;
+          const nextAgenda = (state.socialAgenda || []).find(function(a) { return !a.done; });
+          const nextIdea = getUnusedIdeas()[0];
           const openAgenda = (state.socialAgenda || []).filter(function(a) { return !a.done; }).length;
-          accordionChip = '▼ Agenda (' + openAgenda + ' left)';
+          if (nextAgenda) {
+            displaySub = 'Next up: ' + nextAgenda.text;
+            clampSub = true;
+          } else if (nextIdea) {
+            displaySub = 'Next up: ' + nextIdea.text;
+            clampSub = true;
+          }
+          accordionChip = '<span class="accordion-arrow">▼</span><span>Agenda (' + openAgenda + ' left)</span>';
         }
-
-        const isExpanded = isAccordion && !!state.expandedInline[b.id];
 
         let inlineDrawerHtml = '';
         if (isExpanded && b.isSmartRepair) {
           const rRows = (state.repairs || []).map(function(r) {
-            return (
-              '<div class="check-row" onclick="event.stopPropagation(); toggleRepairItem(\'' + r.id + '\')">' +
-                '<div class="check-left">' +
-                  '<span class="circle-check' + (r.done ? ' checked' : '') + '">' + (r.done ? '✓' : '') + '</span>' +
-                  '<span class="check-label' + (r.done ? ' done' : '') + '">' + escapeHtml(r.title) + '</span>' +
-                '</div>' +
-                '<span class="check-tag">' + escapeHtml(r.due) + '</span>' +
-              '</div>'
-            );
+            return renderRepairChecklistRow(r, 'inline-' + b.id, r.due, true);
           }).join('');
           inlineDrawerHtml =
             '<div class="inline-drawer" onclick="event.stopPropagation()">' +
@@ -2072,7 +2230,6 @@
             'style="min-height:' + minHeight + 'px;" ' +
             (isAccordion ? 'onclick="toggleInlineDrawer(\'' + b.id + '\')"' : '') + '>' +
             '<div class="block-rail"></div>' +
-            (isNow ? '<div class="block-rail-progress" style="height:' + progressPct + '%;"></div>' : '') +
             '<div>' +
               '<div class="card-top-row">' +
                 '<div class="time-meta">' +
@@ -2080,10 +2237,10 @@
                   '<span class="time-range">' + minsToTimeStr(b.start) + ' - ' + minsToTimeStr(b.end) + '</span>' +
                   '<span class="dur-badge">' + formatDuration(durMins) + '</span>' +
                 '</div>' +
-                (accordionChip ? '<span class="accordion-chip">' + accordionChip + '</span>' : '') +
+                (accordionChip ? '<span class="accordion-chip' + (isExpanded ? ' open' : '') + '">' + accordionChip + '</span>' : '') +
               '</div>' +
-              '<div class="block-title">' + escapeHtml(displayTitle) + '</div>' +
-              '<div class="block-sub">' + escapeHtml(displaySub) + '</div>' +
+              '<div class="block-title">' + displayTitleHtml + '</div>' +
+              '<div class="block-sub' + (clampSub ? ' clamp-single' : '') + '">' + escapeHtml(displaySub) + '</div>' +
             '</div>' +
             inlineDrawerHtml +
             footerHtml +
@@ -2120,7 +2277,6 @@
         );
       }).join('');
 
-      // Hour ticks along left time axis (9a to 6p)
       let hourTicksHtml = '';
       let gridLinesHtml = '';
       for (let m = GRID_START; m <= GRID_END; m += 60) {
