@@ -1637,21 +1637,6 @@
       render();
     }
 
-    function updateSimClock(val) {
-      isManualClockOverride = true;
-      state.simMinutes = parseInt(val, 10);
-      saveState();
-      render();
-    }
-
-    function resetLiveClock() {
-      isManualClockOverride = false;
-      state.simMinutes = getRealNowMinutes();
-      saveState();
-      render();
-      showToast('Synced to live clock');
-    }
-
     function toggleBlockComplete(blockId) {
       if (state.completed[blockId]) {
         delete state.completed[blockId];
@@ -1822,7 +1807,7 @@
       state.discordMode = mode;
       saveState();
       renderDiscordModeButtons();
-      apiPostSync({ action: 'saveDiscordMode', discordMode: mode });
+      apiPostSync({ action: 'saveDiscordMode', mode: mode });
       const labels = { all: 'All Blocks', busy: 'Busy Blocks Only', off: 'Off' };
       showToast('Discord Nudges: ' + (labels[mode] || mode));
     }
@@ -1999,9 +1984,10 @@
     function resetDemoState() {
       localStorage.removeItem(STORAGE_KEY);
       state = loadState();
+      apiPostSync({ action: 'saveSchedule', schedule: state.schedule });
       closeRoutineModal();
       render();
-      showToast('Local state reset');
+      showToast('Local state reset & synced');
     }
 
     /* ================= GOOGLE APPS SCRIPT SYNC ================= */
@@ -2019,7 +2005,12 @@
             state.completed = Object.assign({}, state.completed, data.completed);
           }
           if (data.oneOffHolds && typeof data.oneOffHolds === 'object') state.oneOffHolds = data.oneOffHolds;
-          if (data.schedule && typeof data.schedule === 'object') state.schedule = data.schedule;
+          if (data.schedule && typeof data.schedule === 'object') {
+            state.schedule = data.schedule;
+          } else {
+            // Auto-seed Routine_Template in WorkHub_Data on first load so Code.gs shares the exact schedule
+            apiPostSync({ action: 'saveSchedule', schedule: state.schedule });
+          }
           if (data.discordMode) {
             state.discordMode = data.discordMode;
             renderDiscordModeButtons();
