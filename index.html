@@ -2354,19 +2354,19 @@
       pillBar.innerHTML =
         '<button type="button" class="status-pill pill-done" onclick="toggleTopDrawer(\'done\')">' +
           ICONS.circleCheck +
-          '<span>' + prog.doneCount + '/' + prog.totalCount + ' Done</span>' +
+          '<span>' + prog.doneCount + '/' + prog.totalCount + '</span>' +
         '</button>' +
         '<button type="button" class="status-pill pill-sales" onclick="toggleTopDrawer(\'sales\')">' +
           ICONS.sales +
-          '<span>Sales: ' + activeSales.length + ' Active</span>' +
+          '<span>Sales: ' + activeSales.length + '</span>' +
         '</button>' +
         '<button type="button" class="status-pill pill-bench" onclick="toggleTopDrawer(\'bench\')">' +
           ICONS.wrench +
-          '<span>Bench: ' + activeRepairs.length + ' Active</span>' +
+          '<span>Bench: ' + activeRepairs.length + '</span>' +
         '</button>' +
         '<button type="button" class="status-pill pill-social" onclick="toggleTopDrawer(\'social\')">' +
           ICONS.sparkle +
-          '<span>Social: ' + unusedIdeas.length + ' Ideas</span>' +
+          '<span>Social: ' + unusedIdeas.length + '</span>' +
         '</button>';
 
       const realToday = getRealTodayDay();
