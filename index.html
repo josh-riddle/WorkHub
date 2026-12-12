@@ -1171,16 +1171,48 @@
       </div>
 
       <!-- Discord Block Nudges Preference -->
-      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
-        <div>
-          <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Discord Block Nudges</div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Ping Discord when scheduled blocks start</div>
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Discord Block Nudges (5m Ahead)</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Webhook alerts before scheduled blocks start</div>
+          </div>
+          <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
+            <button type="button" id="discordModeAll" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('all')">All</button>
+            <button type="button" id="discordModeBusy" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('busy')">Busy</button>
+            <button type="button" id="discordModeOff" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('off')">Off</button>
+          </div>
         </div>
-        <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
-          <button type="button" id="discordModeAll" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('all')">All</button>
-          <button type="button" id="discordModeBusy" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('busy')">Busy</button>
-          <button type="button" id="discordModeOff" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('off')">Off</button>
+        <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+          <button type="button" class="drawer-close" onclick="triggerTestNotification('discord')">Test Discord</button>
         </div>
+      </div>
+
+      <!-- Native Web Push Preference -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:#e2e8f0; display:flex; align-items:center; gap:6px;">
+              <span>Native Web Push (5m Ahead)</span>
+              <span id="pushSubBadge" style="font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:5px; background:rgba(148,163,184,0.14); color:var(--text-secondary);">NOT LINKED</span>
+            </div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Direct Android + Fitbit notifications with colored block icons</div>
+          </div>
+          <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
+            <button type="button" id="pushModeAll" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setPushMode('all')">All</button>
+            <button type="button" id="pushModeBusy" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setPushMode('busy')">Busy</button>
+            <button type="button" id="pushModeOff" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setPushMode('off')">Off</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;">
+          <input type="text" class="form-control" id="vapidPublicKeyInput" placeholder="Paste VAPID Public Key..." style="padding:7px 9px; font-size:11.5px;" onchange="saveVapidPublicKey(this.value)" />
+        </div>
+        <div style="margin-top:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button type="button" id="linkPushDeviceBtn" class="inline-add-btn" style="padding:5px 10px; font-size:11px;" onclick="enableNativePushOnDevice()">Enable on This Device</button>
+          <button type="button" id="unlinkPushDeviceBtn" class="drawer-close" style="display:none;" onclick="disableNativePushOnDevice()">Unlink</button>
+          <button type="button" class="drawer-close" onclick="triggerTestNotification('push')">Test Push</button>
+        </div>
+        <div id="pushStatusNote" style="display:none; font-size:11px; color:#7dd3fc; margin-top:6px;"></div>
       </div>
 
       <!-- PWA App Icon Exporter for Android WebAPK -->
@@ -1359,6 +1391,9 @@
         oneOffHolds: {},
         smartBenchFlex: true,
         discordMode: 'all',
+        pushMode: 'all',
+        vapidPublicKey: '',
+        hasPushSub: false,
         schedule: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
         repairs: JSON.parse(JSON.stringify(DEFAULT_REPAIRS)),
         socialAgenda: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_AGENDA)),
@@ -1789,6 +1824,7 @@
         flexBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
       }
       renderDiscordModeButtons();
+      renderPushSettingsControls();
       renderRoutineEditor();
       document.getElementById('routineModal').classList.add('open');
     }
@@ -1810,6 +1846,133 @@
       apiPostSync({ action: 'saveDiscordMode', mode: mode });
       const labels = { all: 'All Blocks', busy: 'Busy Blocks Only', off: 'Off' };
       showToast('Discord Nudges: ' + (labels[mode] || mode));
+    }
+
+    function renderPushSettingsControls() {
+      const mode = state.pushMode || 'all';
+      const btnAll = document.getElementById('pushModeAll');
+      const btnBusy = document.getElementById('pushModeBusy');
+      const btnOff = document.getElementById('pushModeOff');
+      if (btnAll) btnAll.classList.toggle('active', mode === 'all');
+      if (btnBusy) btnBusy.classList.toggle('active', mode === 'busy');
+      if (btnOff) btnOff.classList.toggle('active', mode === 'off');
+
+      const keyInput = document.getElementById('vapidPublicKeyInput');
+      if (keyInput) keyInput.value = state.vapidPublicKey || '';
+
+      const badge = document.getElementById('pushSubBadge');
+      const linkBtn = document.getElementById('linkPushDeviceBtn');
+      const unlinkBtn = document.getElementById('unlinkPushDeviceBtn');
+      if (badge) {
+        if (state.hasPushSub) {
+          badge.textContent = mode === 'off' ? 'MUTED' : 'LINKED';
+          badge.style.background = mode === 'off' ? 'rgba(148,163,184,0.14)' : 'var(--accent-open-bg)';
+          badge.style.color = mode === 'off' ? 'var(--text-secondary)' : '#34d399';
+        } else {
+          badge.textContent = 'NOT LINKED';
+          badge.style.background = 'rgba(148,163,184,0.14)';
+          badge.style.color = 'var(--text-secondary)';
+        }
+      }
+      if (linkBtn) linkBtn.textContent = state.hasPushSub ? 'Re-Link Device' : 'Enable on This Device';
+      if (unlinkBtn) unlinkBtn.style.display = state.hasPushSub ? 'inline-block' : 'none';
+    }
+
+    function setPushMode(mode) {
+      state.pushMode = mode;
+      saveState();
+      renderPushSettingsControls();
+      apiPostSync({ action: 'savePushMode', mode: mode });
+      const labels = { all: 'All Blocks', busy: 'Busy Blocks Only', off: 'Off' };
+      showToast('Native Push: ' + (labels[mode] || mode));
+    }
+
+    function saveVapidPublicKey(val) {
+      state.vapidPublicKey = String(val || '').trim();
+      saveState();
+    }
+
+    function setPushStatusNote(msg) {
+      const note = document.getElementById('pushStatusNote');
+      if (!note) return;
+      if (!msg) {
+        note.style.display = 'none';
+        note.textContent = '';
+      } else {
+        note.style.display = 'block';
+        note.textContent = msg;
+      }
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function enableNativePushOnDevice() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        setPushStatusNote('Push notifications are not supported in this browser.');
+        return;
+      }
+      const key = (state.vapidPublicKey || '').trim();
+      if (key.length < 20) {
+        setPushStatusNote('Paste your VAPID Public Key in the box above first.');
+        return;
+      }
+      try {
+        setPushStatusNote('Requesting notification permission...');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          setPushStatusNote('Permission blocked. Enable notifications in Android App Settings.');
+          return;
+        }
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (sub) await sub.unsubscribe();
+
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(key)
+        });
+
+        apiPostSync({ action: 'savePushSubscription', subscription: sub.toJSON() });
+        state.hasPushSub = true;
+        saveState();
+        renderPushSettingsControls();
+        setPushStatusNote('Device registered! Tap "Test Push" to verify delivery.');
+        showToast('Device linked for Native Push');
+      } catch (err) {
+        setPushStatusNote('Error: ' + err.message);
+      }
+    }
+
+    async function disableNativePushOnDevice() {
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) await sub.unsubscribe();
+        }
+        apiPostSync({ action: 'savePushSubscription', subscription: null });
+        state.hasPushSub = false;
+        saveState();
+        renderPushSettingsControls();
+        setPushStatusNote('Device push subscription removed.');
+      } catch (err) {
+        setPushStatusNote('Error unlinking: ' + err.message);
+      }
+    }
+
+    function triggerTestNotification(channel) {
+      setPushStatusNote('Sending ' + channel + ' test nudge...');
+      apiPostSync({ action: 'testNotifications', channel: channel });
+      showToast('Sent ' + channel + ' test nudge');
     }
 
     function toggleSmartBenchFlex() {
@@ -2015,6 +2178,13 @@
             state.discordMode = data.discordMode;
             renderDiscordModeButtons();
           }
+          if (data.pushMode) {
+            state.pushMode = data.pushMode;
+          }
+          if (typeof data.hasPushSub === 'boolean') {
+            state.hasPushSub = data.hasPushSub;
+          }
+          renderPushSettingsControls();
           lastSyncTimeStr = minsToTimeStr(getRealNowMinutes());
           const note = document.getElementById('syncStatusNote');
           if (note) note.textContent = 'Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks';
