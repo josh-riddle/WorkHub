@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workhub-shell-v7';
+const CACHE_NAME = 'workhub-shell-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -54,16 +54,15 @@ self.addEventListener('fetch', function(event) {
 
 function buildCategoryRingIcon(cat) {
   const palette = {
-    repair: { stroke: '#c084fc', ring: 'rgba(168, 85, 247, 0.38)', fill: 'rgba(168, 85, 247, 0.12)' },
-    ecom:   { stroke: '#fbbf24', ring: 'rgba(245, 158, 11, 0.38)', fill: 'rgba(245, 158, 11, 0.12)' },
-    social: { stroke: '#38bdf8', ring: 'rgba(56, 189, 248, 0.38)', fill: 'rgba(56, 189, 248, 0.12)' },
-    hold:   { stroke: '#fb7185', ring: 'rgba(244, 63, 94, 0.38)',  fill: 'rgba(244, 63, 94, 0.12)' },
-    open:   { stroke: '#34d399', ring: 'rgba(16, 185, 129, 0.38)', fill: 'rgba(16, 185, 129, 0.12)' },
-    lunch:  { stroke: '#94a3b8', ring: 'rgba(148, 163, 184, 0.32)', fill: 'rgba(148, 163, 184, 0.10)' }
+    repair: { stroke: '#c084fc', ring: 'rgba(168, 85, 247, 0.45)', fill: 'rgba(168, 85, 247, 0.14)' },
+    ecom:   { stroke: '#fbbf24', ring: 'rgba(245, 158, 11, 0.45)', fill: 'rgba(245, 158, 11, 0.14)' },
+    social: { stroke: '#38bdf8', ring: 'rgba(56, 189, 248, 0.45)', fill: 'rgba(56, 189, 248, 0.14)' },
+    hold:   { stroke: '#fb7185', ring: 'rgba(244, 63, 94, 0.45)',  fill: 'rgba(244, 63, 94, 0.14)' },
+    open:   { stroke: '#34d399', ring: 'rgba(16, 185, 129, 0.45)', fill: 'rgba(16, 185, 129, 0.14)' },
+    lunch:  { stroke: '#94a3b8', ring: 'rgba(148, 163, 184, 0.36)', fill: 'rgba(148, 163, 184, 0.12)' }
   };
   const c = palette[cat] || palette.open;
 
-  // All glyphs authored on a clean, centered 24x24 grid and scaled smoothly into 256x256
   let glyph24 = '';
   if (cat === 'repair') {
     glyph24 = '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>';
@@ -81,9 +80,8 @@ function buildCategoryRingIcon(cat) {
 
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">' +
-      '<rect width="256" height="256" fill="#090b0f"/>' +
-      '<circle cx="128" cy="128" r="82" fill="' + c.fill + '" stroke="' + c.ring + '" stroke-width="5"/>' +
-      '<g transform="translate(128,128) scale(3.5) translate(-12,-12)" fill="none" stroke="' + c.stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="128" cy="128" r="88" fill="' + c.fill + '" stroke="' + c.ring + '" stroke-width="5"/>' +
+      '<g transform="translate(128,128) scale(3.6) translate(-12,-12)" fill="none" stroke="' + c.stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         glyph24 +
       '</g>' +
     '</svg>';
