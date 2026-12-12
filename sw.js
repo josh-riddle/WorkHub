@@ -92,7 +92,7 @@ function buildCategoryRingIcon(cat) {
 self.addEventListener('push', function(event) {
   event.waitUntil((async function() {
     let data = {
-      title: '🔔 WorkHub Schedule Nudge',
+      title: 'WorkHub Schedule Nudge',
       body: 'Next block starting in 5 minutes.',
       blockCat: 'open',
       tag: 'workhub-nudge'
@@ -107,7 +107,9 @@ self.addEventListener('push', function(event) {
       if (event.data) data.body = event.data.text();
     }
 
-    await self.registration.showNotification(data.title, {
+    const cleanTitle = String(data.title || '').replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/gu, '');
+
+    await self.registration.showNotification(cleanTitle, {
       body: data.body,
       icon: buildCategoryRingIcon(data.blockCat),
       badge: './badge-96.png',
