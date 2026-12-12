@@ -1170,6 +1170,19 @@
         <button type="button" id="smartBenchToggleBtn" class="drawer-close" onclick="toggleSmartBenchFlex()">ON</button>
       </div>
 
+      <!-- Discord Block Nudges Preference -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Discord Block Nudges</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Ping Discord when scheduled blocks start</div>
+        </div>
+        <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
+          <button type="button" id="discordModeAll" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('all')">All</button>
+          <button type="button" id="discordModeBusy" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('busy')">Busy</button>
+          <button type="button" id="discordModeOff" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('off')">Off</button>
+        </div>
+      </div>
+
       <!-- PWA App Icon Exporter for Android WebAPK -->
       <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
         <div>
@@ -1345,6 +1358,7 @@
         completed: {},
         oneOffHolds: {},
         smartBenchFlex: true,
+        discordMode: 'all',
         schedule: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
         repairs: JSON.parse(JSON.stringify(DEFAULT_REPAIRS)),
         socialAgenda: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_AGENDA)),
@@ -1789,8 +1803,28 @@
         flexBtn.style.color = isOn ? '#34d399' : 'var(--text-secondary)';
         flexBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
       }
+      renderDiscordModeButtons();
       renderRoutineEditor();
       document.getElementById('routineModal').classList.add('open');
+    }
+
+    function renderDiscordModeButtons() {
+      const mode = state.discordMode || 'all';
+      const btnAll = document.getElementById('discordModeAll');
+      const btnBusy = document.getElementById('discordModeBusy');
+      const btnOff = document.getElementById('discordModeOff');
+      if (btnAll) btnAll.classList.toggle('active', mode === 'all');
+      if (btnBusy) btnBusy.classList.toggle('active', mode === 'busy');
+      if (btnOff) btnOff.classList.toggle('active', mode === 'off');
+    }
+
+    function setDiscordMode(mode) {
+      state.discordMode = mode;
+      saveState();
+      renderDiscordModeButtons();
+      apiPostSync({ action: 'saveDiscordMode', discordMode: mode });
+      const labels = { all: 'All Blocks', busy: 'Busy Blocks Only', off: 'Off' };
+      showToast('Discord Nudges: ' + (labels[mode] || mode));
     }
 
     function toggleSmartBenchFlex() {
@@ -1986,6 +2020,10 @@
           }
           if (data.oneOffHolds && typeof data.oneOffHolds === 'object') state.oneOffHolds = data.oneOffHolds;
           if (data.schedule && typeof data.schedule === 'object') state.schedule = data.schedule;
+          if (data.discordMode) {
+            state.discordMode = data.discordMode;
+            renderDiscordModeButtons();
+          }
           lastSyncTimeStr = minsToTimeStr(getRealNowMinutes());
           const note = document.getElementById('syncStatusNote');
           if (note) note.textContent = 'Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks';
