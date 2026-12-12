@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workhub-shell-v6';
+const CACHE_NAME = 'workhub-shell-v7';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -54,40 +54,38 @@ self.addEventListener('fetch', function(event) {
 
 function buildCategoryRingIcon(cat) {
   const palette = {
-    repair: { ring: '#a855f7', glyph: '#d8b4fe' },
-    ecom:   { ring: '#f59e0b', glyph: '#fcd34d' },
-    social: { ring: '#38bdf8', glyph: '#7dd3fc' },
-    hold:   { ring: '#f43f5e', glyph: '#fda4af' },
-    open:   { ring: '#10b981', glyph: '#6ee7b7' },
-    lunch:  { ring: '#64748b', glyph: '#94a3b8' }
+    repair: { stroke: '#c084fc', ring: 'rgba(168, 85, 247, 0.38)', fill: 'rgba(168, 85, 247, 0.12)' },
+    ecom:   { stroke: '#fbbf24', ring: 'rgba(245, 158, 11, 0.38)', fill: 'rgba(245, 158, 11, 0.12)' },
+    social: { stroke: '#38bdf8', ring: 'rgba(56, 189, 248, 0.38)', fill: 'rgba(56, 189, 248, 0.12)' },
+    hold:   { stroke: '#fb7185', ring: 'rgba(244, 63, 94, 0.38)',  fill: 'rgba(244, 63, 94, 0.12)' },
+    open:   { stroke: '#34d399', ring: 'rgba(16, 185, 129, 0.38)', fill: 'rgba(16, 185, 129, 0.12)' },
+    lunch:  { stroke: '#94a3b8', ring: 'rgba(148, 163, 184, 0.32)', fill: 'rgba(148, 163, 184, 0.10)' }
   };
   const c = palette[cat] || palette.open;
 
-  let glyphSvg = '';
+  // All glyphs authored on a clean, centered 24x24 grid and scaled smoothly into 256x256
+  let glyph24 = '';
   if (cat === 'repair') {
-    // Minimalist wrench
-    glyphSvg = '<path d="M55.4 38.6a2.5 2.5 0 0 0 0 3.5l4 4a2.5 2.5 0 0 0 3.5 0l9.4-9.4a15 15 0 0 1-19.8 19.8l-17.3 17.3a5.3 5.3 0 0 1-7.5-7.5l17.3-17.3a15 15 0 0 1 19.8-19.8l-9.4 9.4z" fill="none" stroke="' + c.glyph + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    glyph24 = '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>';
   } else if (cat === 'ecom') {
-    // Minimalist shopping bag / orders glyph
-    glyphSvg = '<path d="M35 42h26l-2 26H37l-2-26z" fill="none" stroke="' + c.glyph + '" stroke-width="4.5" stroke-linejoin="round"/><path d="M42 42v-4a6 6 0 0 1 12 0v4" fill="none" stroke="' + c.glyph + '" stroke-width="4.5" stroke-linecap="round"/>';
+    glyph24 = '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>';
   } else if (cat === 'social') {
-    // Minimalist 4-point sparkle
-    glyphSvg = '<path d="M48 28l4.8 14.2L67 47l-14.2 4.8L48 66l-4.8-14.2L29 47l14.2-4.8L48 28z" fill="none" stroke="' + c.glyph + '" stroke-width="4.5" stroke-linejoin="round"/>';
+    glyph24 = '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>';
   } else if (cat === 'hold') {
-    // Minimalist clock / hold marker
-    glyphSvg = '<circle cx="48" cy="48" r="16" fill="none" stroke="' + c.glyph + '" stroke-width="4.5"/><path d="M48 39v9l6 4" fill="none" stroke="' + c.glyph + '" stroke-width="4.5" stroke-linecap="round"/>';
+    glyph24 = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
   } else if (cat === 'lunch') {
-    // Minimalist pause / unplugged bars
-    glyphSvg = '<line x1="42" y1="36" x2="42" y2="60" stroke="' + c.glyph + '" stroke-width="5" stroke-linecap="round"/><line x1="54" y1="36" x2="54" y2="60" stroke="' + c.glyph + '" stroke-width="5" stroke-linecap="round"/>';
+    glyph24 = '<line x1="9.5" y1="6.5" x2="9.5" y2="17.5"/><line x1="14.5" y1="6.5" x2="14.5" y2="17.5"/>';
   } else {
-    // Minimalist check / open floor availability
-    glyphSvg = '<path d="M36 49l8 8 16-16" fill="none" stroke="' + c.glyph + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+    glyph24 = '<path d="M6.5 12.5l3.8 3.8 7.5-7.8"/>';
   }
 
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
-      '<circle cx="48" cy="48" r="44" fill="#090b0f" stroke="' + c.ring + '" stroke-width="5"/>' +
-      glyphSvg +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">' +
+      '<rect width="256" height="256" fill="#090b0f"/>' +
+      '<circle cx="128" cy="128" r="82" fill="' + c.fill + '" stroke="' + c.ring + '" stroke-width="5"/>' +
+      '<g transform="translate(128,128) scale(3.5) translate(-12,-12)" fill="none" stroke="' + c.stroke + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+        glyph24 +
+      '</g>' +
     '</svg>';
 
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
