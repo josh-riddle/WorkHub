@@ -43,55 +43,56 @@ self.addEventListener('fetch', function(event) {
         }
         return networkRes;
       })
-      .catch(function() {
-        return caches.match(event.request);
-      })
-  );
-});
+/* ================= NATIVE WEB PUSH + TRANSPARENT MONOCHROME BADGE ================= */
 
-/* ================= NATIVE WEB PUSH + BLOCK-COLORED ICON ================= */
-
-const BLOCK_COLORS = {
-  'repair':  { bg: '#2e1065', accent: '#a855f7', light: '#e9d5ff' },
-  'social':  { bg: '#0c4a6e', accent: '#38bdf8', light: '#bae6fd' },
-  'ecom':    { bg: '#451a03', accent: '#f59e0b', light: '#fde68a' },
-  'hold':    { bg: '#4c0519', accent: '#f43f5e', light: '#fecdd3' },
-  'open':    { bg: '#052e16', accent: '#10b981', light: '#a7f3d0' },
-  'lunch':   { bg: '#1e293b', accent: '#94a3b8', light: '#e2e8f0' }
-};
-
-async function buildBlockColoredIcon(blockCat) {
+async function buildTransparentWorkHubBadge() {
   try {
     if (typeof OffscreenCanvas === 'undefined') return './icon-192.png';
-    const palette = BLOCK_COLORS[blockCat] || BLOCK_COLORS['open'];
-    const canvas = new OffscreenCanvas(192, 192);
+    const canvas = new OffscreenCanvas(96, 96);
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = palette.bg;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, 192, 192, 42);
-    ctx.fill();
+    // Transparent background so Android renders only the crisp WorkHub silhouette
+    ctx.clearRect(0, 0, 96, 96);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
 
-    ctx.strokeStyle = palette.accent;
-    ctx.lineWidth = 10;
+    // Top row (angled WorkHub top bar)
     ctx.beginPath();
-    ctx.roundRect(8, 8, 176, 176, 36);
+    ctx.moveTo(16, 30);
+    ctx.lineTo(32, 16);
+    ctx.lineTo(74, 16);
+    ctx.quadraticCurveTo(80, 16, 80, 22);
+    ctx.lineTo(80, 30);
+    ctx.closePath();
     ctx.stroke();
 
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.roundRect(38, 44, 116, 22, 11);
-    ctx.fill();
+    // Middle split bar
+    ctx.strokeRect(16, 30, 16, 17);
+    ctx.strokeRect(32, 30, 48, 17);
 
-    ctx.fillStyle = palette.light;
-    ctx.beginPath();
-    ctx.roundRect(38, 84, 86, 22, 11);
-    ctx.fill();
+    // Lower split bar
+    ctx.strokeRect(16, 47, 16, 17);
+    ctx.strokeRect(32, 47, 48, 17);
 
-    ctx.fillStyle = palette.accent;
+    // Bottom angled row
     ctx.beginPath();
-    ctx.roundRect(38, 124, 104, 22, 11);
-    ctx.fill();
+    ctx.moveTo(16, 64);
+    ctx.lineTo(32, 64);
+    ctx.lineTo(32, 80);
+    ctx.lineTo(24, 80);
+    ctx.quadraticCurveTo(16, 80, 16, 72);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(32, 64);
+    ctx.lineTo(80, 64);
+    ctx.lineTo(64, 80);
+    ctx.lineTo(32, 80);
+    ctx.closePath();
+    ctx.stroke();
 
     const blob = await canvas.convertToBlob({ type: 'image/png' });
     return await new Promise(function(resolve) {
@@ -123,12 +124,11 @@ self.addEventListener('push', function(event) {
       if (event.data) data.body = event.data.text();
     }
 
-    const coloredIcon = await buildBlockColoredIcon(data.blockCat);
+    const transparentBadge = await buildTransparentWorkHubBadge();
 
     await self.registration.showNotification(data.title, {
       body: data.body,
-      icon: coloredIcon,
-      badge: './icon-192.png',
+      badge: transparentBadge,
       tag: data.tag || 'workhub-nudge',
       renotify: true,
       vibrate: [140, 60, 140],
