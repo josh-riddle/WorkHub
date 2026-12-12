@@ -2020,13 +2020,15 @@
             '</linearGradient>' +
           '</defs>' +
           '<rect width="512" height="512" rx="112" fill="#090b0f"/>' +
-          '<path d="M82 164 L174 77 H389 C417 77 435 95 435 123 V164 H82 Z" fill="none" stroke="url(#whTop)" stroke-width="38" stroke-linejoin="round"/>' +
-          '<rect x="82" y="164" width="87" height="87" fill="none" stroke="#fb923c" stroke-width="38"/>' +
-          '<rect x="169" y="164" width="266" height="87" fill="none" stroke="#fb923c" stroke-width="38"/>' +
-          '<rect x="82" y="251" width="87" height="87" fill="none" stroke="url(#whMid)" stroke-width="38"/>' +
-          '<rect x="169" y="251" width="266" height="87" fill="none" stroke="url(#whMid)" stroke-width="38"/>' +
-          '<path d="M82 338 H169 V430 H128 C100 430 82 412 82 384 Z" fill="none" stroke="url(#whBot)" stroke-width="38" stroke-linejoin="round"/>' +
-          '<path d="M169 338 H435 V343 L343 430 H169 Z" fill="none" stroke="url(#whBot)" stroke-width="38" stroke-linejoin="round"/>' +
+          '<g transform="translate(256,256) scale(0.76) translate(-256,-256)">' +
+            '<path d="M82 164 L174 77 H389 C417 77 435 95 435 123 V164 H82 Z" fill="none" stroke="url(#whTop)" stroke-width="38" stroke-linejoin="round"/>' +
+            '<rect x="82" y="164" width="87" height="87" fill="none" stroke="#fb923c" stroke-width="38"/>' +
+            '<rect x="169" y="164" width="266" height="87" fill="none" stroke="#fb923c" stroke-width="38"/>' +
+            '<rect x="82" y="251" width="87" height="87" fill="none" stroke="url(#whMid)" stroke-width="38"/>' +
+            '<rect x="169" y="251" width="266" height="87" fill="none" stroke="url(#whMid)" stroke-width="38"/>' +
+            '<path d="M82 338 H169 V430 H128 C100 430 82 412 82 384 Z" fill="none" stroke="url(#whBot)" stroke-width="38" stroke-linejoin="round"/>' +
+            '<path d="M169 338 H435 V343 L343 430 H169 Z" fill="none" stroke="url(#whBot)" stroke-width="38" stroke-linejoin="round"/>' +
+          '</g>' +
         '</svg>';
 
       const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
