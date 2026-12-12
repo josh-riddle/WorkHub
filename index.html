@@ -1941,7 +1941,11 @@
           applicationServerKey: urlBase64ToUint8Array(key)
         });
 
-        apiPostSync({ action: 'savePushSubscription', subscription: sub.toJSON() });
+        const resp = await apiPostSync({ action: 'savePushSubscription', subscription: sub.toJSON() });
+        if (resp && resp.ok === false) {
+          setPushStatusNote('Apps Script error: ' + (resp.error || 'Unknown error'));
+          return;
+        }
         state.hasPushSub = true;
         saveState();
         renderPushSettingsControls();
@@ -1959,7 +1963,7 @@
           const sub = await reg.pushManager.getSubscription();
           if (sub) await sub.unsubscribe();
         }
-        apiPostSync({ action: 'savePushSubscription', subscription: null });
+        await apiPostSync({ action: 'savePushSubscription', subscription: null });
         state.hasPushSub = false;
         saveState();
         renderPushSettingsControls();
@@ -1969,10 +1973,20 @@
       }
     }
 
-    function triggerTestNotification(channel) {
+    async function triggerTestNotification(channel) {
       setPushStatusNote('Sending ' + channel + ' test nudge...');
-      apiPostSync({ action: 'testNotifications', channel: channel });
-      showToast('Sent ' + channel + ' test nudge');
+      const resp = await apiPostSync({ action: 'testNotifications', channel: channel });
+      if (!resp || !resp.ok) {
+        setPushStatusNote('Request failed — make sure Code.gs is deployed as a New Version.');
+        return;
+      }
+      const r = resp.results || {};
+      if (channel === 'discord') {
+        setPushStatusNote(r.discord ? '✓ Discord test sent!' : '✗ Discord failed — check DISCORD_WEBHOOK_URL in Script Properties.');
+      } else if (channel === 'push') {
+        setPushStatusNote(r.push ? '✓ Native push sent! Check your notification shade.' : '✗ Push failed — verify https:// on PUSH_WORKER_URL, Secret & Device Link.');
+      }
+      showToast('Test check complete');
     }
 
     function toggleSmartBenchFlex() {
@@ -2171,7 +2185,6 @@
           if (data.schedule && typeof data.schedule === 'object') {
             state.schedule = data.schedule;
           } else {
-            // Auto-seed Routine_Template in WorkHub_Data on first load so Code.gs shares the exact schedule
             apiPostSync({ action: 'saveSchedule', schedule: state.schedule });
           }
           if (data.discordMode) {
@@ -2199,13 +2212,14 @@
 
     function apiPostSync(payload) {
       const url = getSyncUrl();
-      if (!url) return;
-      fetch(url, {
+      if (!url) return Promise.resolve(null);
+      return fetch(url, {
         method: 'POST',
-        mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
-      }).catch(function() {});
+      })
+        .then(function(r) { return r.json(); })
+        .catch(function() { return null; });
     }
 
     /* ================= RENDERING ================= */
@@ -2246,7 +2260,6 @@
           '<span>Social: ' + unusedIdeas.length + ' Ideas</span>' +
         '</button>';
 
-      // Day strip
       const realToday = getRealTodayDay();
       const dayStrip = document.getElementById('dayStrip');
       dayStrip.innerHTML = DAYS.map(function(day) {
