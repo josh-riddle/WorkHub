@@ -1279,7 +1279,10 @@
 
           <!-- Add Block Form -->
           <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:10px; padding:9px;">
-            <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">+ Add Block to <span id="routineEditorDayLabel">Mon</span></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:11px; font-weight:700; color:var(--text-secondary);">+ Add Block to <span id="routineEditorDayLabel">Mon</span></span>
+              <button type="button" class="drawer-close" style="font-size:10px; padding:2px 7px;" onclick="resetDemoState()">Load New Default</button>
+            </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
               <input type="text" class="form-control" id="reNewTitle" placeholder="Title (e.g., OPEN: Floor Sales)" style="padding:7px 9px; font-size:12px;" />
               <select class="form-control" id="reNewCat" style="padding:7px 9px; font-size:12px;">
@@ -2493,13 +2496,19 @@
       showToast('Removed block');
     }
 
-    function resetDemoState() {
+    async function resetDemoState() {
+      showToast('Resetting schedule & syncing...');
       localStorage.removeItem(STORAGE_KEY);
       state = loadState();
-      apiPostSync({ action: 'saveSchedule', schedule: state.schedule });
-      closeRoutineModal();
+      renderRoutineEditor();
       render();
-      showToast('Local state reset & synced');
+      const resp = await apiPostSync({ action: 'saveSchedule', schedule: state.schedule });
+      closeRoutineModal();
+      if (resp && resp.ok) {
+        showToast('✓ Default schedule saved to Google Sheet');
+      } else {
+        showToast('Reset locally (check network to sync Sheet)');
+      }
     }
 
     /* ================= GOOGLE APPS SCRIPT SYNC ================= */
