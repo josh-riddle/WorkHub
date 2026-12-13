@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workhub-shell-v9';
+const CACHE_NAME = 'workhub-shell-v10';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbwckwMCH3fYTmlx1npocd2HX7nTy84JP_RJbTyBdrbh7R3O3bkNWILtOkY35d9doCPp/exec';
 const SHELL_ASSETS = [
   './',
@@ -89,76 +89,3 @@ function buildCategoryRingIcon(cat) {
 
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-
-self.addEventListener('push', function(event) {
-  event.waitUntil((async function() {
-    let data = {
-      title: 'WorkHub Schedule Nudge',
-      body: 'Next block starting in 5 minutes.',
-      blockCat: 'open',
-      tag: 'workhub-nudge'
-    };
-
-    try {
-      if (event.data) {
-        const parsed = event.data.json();
-        data = Object.assign(data, parsed);
-      }
-    } catch (e) {
-      if (event.data) data.body = event.data.text();
-    }
-
-    const cleanTitle = String(data.title || '').replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/gu, '');
-
-    await self.registration.showNotification(cleanTitle, {
-      body: data.body,
-      icon: buildCategoryRingIcon(data.blockCat),
-      badge: './badge-96.png',
-      tag: data.tag || 'workhub-nudge',
-      renotify: true,
-      vibrate: [140, 60, 140],
-      data: { url: './index.html' }
-    });
-  })());
-});
-
-self.addEventListener('notificationclick', function(event) {
-  event.notification.close();
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(windowClients) {
-      for (let i = 0; i < windowClients.length; i++) {
-        if ('focus' in windowClients[i]) return windowClients[i].focus();
-      }
-      if (clients.openWindow) return clients.openWindow('./index.html');
-    })
-  );
-});
-
-self.addEventListener('pushsubscriptionchange', function(event) {
-  event.waitUntil(
-    (async function() {
-      try {
-        const appServerKey =
-          (event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey) ||
-          null;
-        if (!appServerKey) return;
-
-        const newSub = await self.registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: appServerKey
-        });
-
-        await fetch(SYNC_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'savePushSubscription',
-            subscription: newSub.toJSON()
-          })
-        });
-      } catch (err) {
-        // Fallback auto-heal on next app open will re-sync if offline
-      }
-    })()
-  );
-});
