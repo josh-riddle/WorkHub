@@ -1426,6 +1426,12 @@
             parsed.selectedDay = realToday;
             parsed.simMinutes = realMins;
             if (!Array.isArray(parsed.sales)) parsed.sales = [];
+            if (!Array.isArray(parsed.repairs)) parsed.repairs = [];
+            if (!Array.isArray(parsed.socialAgenda)) parsed.socialAgenda = [];
+            if (!Array.isArray(parsed.socialIdeas)) parsed.socialIdeas = [];
+            if (!parsed.completed || typeof parsed.completed !== 'object') parsed.completed = {};
+            if (!parsed.oneOffHolds || typeof parsed.oneOffHolds !== 'object') parsed.oneOffHolds = {};
+            if (!parsed.icsHolds || typeof parsed.icsHolds !== 'object') parsed.icsHolds = {};
             return parsed;
           }
         }
