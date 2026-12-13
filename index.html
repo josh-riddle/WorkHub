@@ -1287,6 +1287,7 @@
                 <option value="ecom">Shopify & Reverb</option>
                 <option value="repair">Guitar Repair Bench</option>
                 <option value="social">Social Media</option>
+                <option value="flex">Weekly Flex / Catch-Up</option>
                 <option value="lunch">Lunch / Off</option>
               </select>
             </div>
@@ -1367,7 +1368,7 @@
       ],
       Tue: [
         { id: 'tue-1', start: 540, end: 555, title: 'BUSY: Shopify Orders', sub: 'Morning order processing & fulfillment', cat: 'ecom', completable: true },
-        { id: 'tue-2', start: 555, end: 600, title: 'BUSY: Repair Bench', sub: 'Guitar setups, restrings & bench work', cat: 'repair', isSmartRepair: true },
+        { id: 'tue-2', start: 555, end: 600, title: 'BUSY: Social Media', sub: 'Batch & Schedule Posts', cat: 'social', isSocialBlock: true },
         { id: 'tue-3', start: 600, end: 615, title: 'BUSY: Reverb Check', sub: 'Messages, offers & order check', cat: 'ecom', completable: true },
         { id: 'tue-4', start: 615, end: 720, title: 'OPEN: Floor Sales', sub: 'Morning showroom coverage', cat: 'open' },
         { id: 'tue-5', start: 720, end: 780, title: 'LUNCH BREAK', sub: 'Off the floor • Unplugged', cat: 'lunch' },
@@ -1379,8 +1380,8 @@
       Wed: [],
       Thu: [
         { id: 'thu-1', start: 540, end: 555, title: 'BUSY: Shopify Orders', sub: 'Morning order processing & fulfillment', cat: 'ecom', completable: true },
-        { id: 'thu-2', start: 555, end: 615, title: 'BUSY: Social Media', sub: 'Batch & Schedule Posts', cat: 'social', isSocialBlock: true },
-        { id: 'thu-3', start: 615, end: 720, title: 'OPEN: Floor Sales', sub: 'Morning showroom coverage', cat: 'open' },
+        { id: 'thu-2', start: 555, end: 600, title: 'BUSY: Social Media', sub: 'Batch & Schedule Posts', cat: 'social', isSocialBlock: true },
+        { id: 'thu-3', start: 600, end: 720, title: 'OPEN: Floor Sales', sub: 'Morning showroom coverage', cat: 'open' },
         { id: 'thu-4', start: 720, end: 780, title: 'LUNCH BREAK', sub: 'Off the floor • Unplugged', cat: 'lunch' },
         { id: 'thu-5', start: 780, end: 1080, title: 'OPEN: Floor Sales', sub: 'Afternoon showroom & closing coverage', cat: 'open' }
       ],
@@ -1396,7 +1397,8 @@
         { id: 'sat-2', start: 555, end: 600, title: 'BUSY: Repair Bench', sub: 'Quick restring & Saturday pickups', cat: 'repair', isSmartRepair: true },
         { id: 'sat-3', start: 600, end: 780, title: 'OPEN: Floor Sales', sub: 'Peak Saturday showroom floor', cat: 'open' },
         { id: 'sat-4', start: 780, end: 840, title: 'LUNCH BREAK', sub: 'Off the floor • Unplugged', cat: 'lunch' },
-        { id: 'sat-5', start: 840, end: 1080, title: 'OPEN: Floor Sales', sub: 'Saturday afternoon showroom & closing', cat: 'open' }
+        { id: 'sat-5', start: 840, end: 960, title: 'OPEN: Floor Sales', sub: 'Saturday afternoon showroom coverage', cat: 'open' },
+        { id: 'sat-6', start: 960, end: 1080, title: 'Weekly Flex / Catch-Up', sub: 'Auto-prioritizes overdue Repairs, Social & Sales', cat: 'flex', isFlexBlock: true }
       ],
       Sun: []
     };
@@ -1503,7 +1505,6 @@
 
     function getNextSocialBlockDueInfo() {
       const now = new Date();
-      const todayJsDay = now.getDay();
       const nowMins = getRealNowMinutes();
 
       for (let offset = 0; offset < 7; offset++) {
@@ -1515,7 +1516,6 @@
           .sort(function(a, b) { return a.start - b.start; });
 
         if (socialBlocks.length > 0) {
-          // On today, skip if all social blocks for today have already ended
           if (offset === 0 && socialBlocks[socialBlocks.length - 1].end <= nowMins) {
             continue;
           }
@@ -1541,6 +1541,46 @@
       return { dueIso: fallbackIso, dueLabel: 'Due Today', isToday: true };
     }
 
+    function resolveFlexBlock(b) {
+      const activeRepairs = getActiveRepairs();
+      if (activeRepairs.length > 0) {
+        b.cat = 'repair';
+        b.isSmartRepair = true;
+        b.isSocialBlock = false;
+        b.isFlexClear = false;
+        b.flexLabel = 'FLEX → Repair Bench';
+        return;
+      }
+
+      const overdueSocial = getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; });
+      if (overdueSocial.length > 0) {
+        b.cat = 'social';
+        b.isSocialBlock = true;
+        b.isSmartRepair = false;
+        b.isFlexClear = false;
+        b.flexLabel = 'FLEX → Social Catch-Up';
+        return;
+      }
+
+      const dueSales = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
+      if (dueSales.length > 0) {
+        b.cat = 'open';
+        b.isSmartRepair = false;
+        b.isSocialBlock = false;
+        b.isFlexClear = false;
+        b.title = 'FLEX → Sales Follow-Ups';
+        b.sub = 'Overdue & due-today customer callbacks';
+        return;
+      }
+
+      b.cat = 'open';
+      b.isSmartRepair = false;
+      b.isSocialBlock = false;
+      b.isFlexClear = true;
+      b.title = 'OPEN: Floor Sales';
+      b.sub = 'All catch-up queues clear • Showroom floor coverage';
+    }
+
     function getEffectiveDayBlocks(day) {
       const base = JSON.parse(JSON.stringify(state.schedule[day] || []));
       const manualHolds = state.oneOffHolds[day] || [];
@@ -1550,49 +1590,69 @@
       const flexEnabled = state.smartBenchFlex !== false;
 
       base.forEach(function(b) {
-        if (flexEnabled && b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDay(day)) {
+        if (b.cat === 'flex' || b.isFlexBlock) {
+          b.isFlexBlock = true;
+          resolveFlexBlock(b);
+        } else if (flexEnabled && b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDay(day)) {
           b.cat = 'open';
           b.title = 'OPEN: Floor Sales (Bench Clear)';
           b.sub = 'Repair queue clear • Available for floor sales';
         }
       });
 
-      if (holds.length === 0) return base;
-
       let result = base;
-      holds.forEach(function(hold) {
-        const isPendingInvite = hold.rsvpStatus === 'pending';
-        if (!isPendingInvite) {
-          const nextPass = [];
-          result.forEach(function(blk) {
-            if (blk.cat === 'ecom' || hold.end <= blk.start || hold.start >= blk.end) {
-              nextPass.push(blk);
-              return;
-            }
-            if (hold.start > blk.start) {
-              nextPass.push(Object.assign({}, blk, { id: blk.id + '-a', end: hold.start }));
-            }
-            if (hold.end < blk.end) {
-              nextPass.push(Object.assign({}, blk, { id: blk.id + '-b', start: hold.end }));
-            }
+      if (holds.length > 0) {
+        holds.forEach(function(hold) {
+          const isPendingInvite = hold.rsvpStatus === 'pending';
+          if (!isPendingInvite) {
+            const nextPass = [];
+            result.forEach(function(blk) {
+              if (blk.cat === 'ecom' || hold.end <= blk.start || hold.start >= blk.end) {
+                nextPass.push(blk);
+                return;
+              }
+              if (hold.start > blk.start) {
+                nextPass.push(Object.assign({}, blk, { id: blk.id + '-a', end: hold.start }));
+              }
+              if (hold.end < blk.end) {
+                nextPass.push(Object.assign({}, blk, { id: blk.id + '-b', start: hold.end }));
+              }
+            });
+            result = nextPass;
+          }
+          result.push({
+            id: hold.id,
+            start: hold.start,
+            end: hold.end,
+            title: (isPendingInvite ? 'INVITE: ' : 'HOLD: ') + hold.title,
+            sub: hold.note || (hold.source === 'ics' ? 'Outlook calendar' : 'Quick Add one-off hold'),
+            cat: 'hold',
+            isHold: !isPendingInvite,
+            isPendingInvite: isPendingInvite,
+            source: hold.source || 'manual'
           });
-          result = nextPass;
-        }
-        result.push({
-          id: hold.id,
-          start: hold.start,
-          end: hold.end,
-          title: (isPendingInvite ? 'INVITE: ' : 'HOLD: ') + hold.title,
-          sub: hold.note || (hold.source === 'ics' ? 'Outlook calendar' : 'Quick Add one-off hold'),
-          cat: 'hold',
-          isHold: !isPendingInvite,
-          isPendingInvite: isPendingInvite,
-          source: hold.source || 'manual'
         });
-      });
+      }
 
       result.sort(function(a, b) { return a.start - b.start; });
-      return result;
+
+      // Auto-merge a clear Flex block with an immediately preceding OPEN: Floor Sales block
+      const merged = [];
+      for (let i = 0; i < result.length; i++) {
+        const cur = result[i];
+        const prev = merged.length > 0 ? merged[merged.length - 1] : null;
+        if (cur.isFlexClear && prev && prev.cat === 'open' && !prev.isFlexBlock && prev.end === cur.start) {
+          prev.end = cur.end;
+          prev.sub = 'Showroom floor coverage • Catch-up queue clear';
+          if (state.expandedInline[cur.id]) {
+            state.expandedInline[prev.id] = true;
+          }
+        } else {
+          merged.push(cur);
+        }
+      }
+
+      return merged;
     }
 
     /* ================= COMBINED PROGRESS CALCULATION ================= */
@@ -1851,6 +1911,16 @@
       if (!item) return;
       item.done = !item.done;
       apiPostSync({ action: 'toggleRepair', id: id, done: item.done });
+      if (item.done && getActiveRepairs().length === 0) {
+        const hasFlex = (state.schedule[state.selectedDay] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
+        if (hasFlex) {
+          const overdueSoc = getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; });
+          const dueSal = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
+          if (overdueSoc.length > 0) showToast('✓ Repairs clear → Flex switched to Social');
+          else if (dueSal.length > 0) showToast('✓ Repairs clear → Flex switched to Sales');
+          else showToast('✓ All catch-up queues clear → Open Floor Sales');
+        }
+      }
       saveState();
       render();
     }
@@ -1872,6 +1942,14 @@
       if (!item) return;
       item.done = !item.done;
       apiPostSync({ action: 'toggleSocial', id: id, done: item.done });
+      if (item.done && getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; }).length === 0) {
+        const hasFlex = (state.schedule[state.selectedDay] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
+        if (hasFlex && getActiveRepairs().length === 0) {
+          const dueSal = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
+          if (dueSal.length > 0) showToast('✓ Social clear → Flex switched to Sales');
+          else showToast('✓ All catch-up queues clear → Open Floor Sales');
+        }
+      }
       saveState();
       render();
     }
@@ -2377,6 +2455,7 @@
         ecom: 'Order processing & listing checks',
         repair: 'Guitar setups, restrings & bench work',
         social: 'Batch & Schedule Posts',
+        flex: 'Auto-prioritizes overdue Repairs, Social & Sales',
         lunch: 'Off the floor • Unplugged'
       };
       const newBlock = {
@@ -2390,6 +2469,7 @@
       if (cat === 'ecom') newBlock.completable = true;
       if (cat === 'repair') newBlock.isSmartRepair = true;
       if (cat === 'social') newBlock.isSocialBlock = true;
+      if (cat === 'flex') newBlock.isFlexBlock = true;
 
       if (!state.schedule[routineEditorDay]) state.schedule[routineEditorDay] = [];
       state.schedule[routineEditorDay].push(newBlock);
@@ -2757,20 +2837,24 @@
           }
         } else if (b.isSmartRepair && b.cat === 'repair') {
           isAccordion = true;
+          const repairHeading = b.flexLabel || 'BUSY: Repair Bench';
           if (activeRepairs.length > 0) {
             const nextParsed = splitRepairText(activeRepairs[0]);
-            displayTitleHtml = 'BUSY: Repair Bench <span class="title-count-repair">(' + activeRepairs.length + ' Active)</span>';
+            displayTitleHtml = escapeHtml(repairHeading) + ' <span class="title-count-repair">(' + activeRepairs.length + ' Active)</span>';
             displaySub = 'Next up: ' + nextParsed.cleanTitle + ' (' + activeRepairs[0].due + ')';
             clampSub = true;
             accordionChip = '<span class="accordion-arrow">▼</span><span>Bench Queue</span>';
           } else {
             isCompleted = true;
-            displayTitleHtml = 'BUSY: Repair Bench <span class="title-count-repair">(0 Active)</span>';
+            displayTitleHtml = escapeHtml(repairHeading) + ' <span class="title-count-repair">(0 Active)</span>';
             displaySub = 'All queued repairs finished for today';
             accordionChip = '✓ Bench Clear';
           }
         } else if (b.isSocialBlock) {
           isAccordion = true;
+          if (b.flexLabel) {
+            displayTitleHtml = escapeHtml(b.flexLabel);
+          }
           const nextAgenda = (state.socialAgenda || []).find(function(a) { return !a.done; });
           const nextIdea = getUnusedIdeas()[0];
           const openAgenda = (state.socialAgenda || []).filter(function(a) { return !a.done; }).length;
@@ -3004,7 +3088,7 @@
           } else if (b.cat === 'open') {
             shortLabel = activeSales.length > 0 ? 'Floor (' + activeSales.length + ')' : 'Floor Sales';
           } else if (b.cat === 'lunch') shortLabel = 'Lunch';
-          else if (b.cat === 'social') shortLabel = 'Social Media';
+          else if (b.cat === 'social') shortLabel = b.flexLabel ? 'Flex: Social' : 'Social Media';
           else if (b.isSmartRepair && b.cat === 'repair') {
             shortLabel = activeRepairs.length > 0 ? 'Bench (' + activeRepairs.length + ')' : 'Bench Clear';
           } else if (shortLabel.indexOf('Shopify') !== -1 && shortLabel.indexOf('Reverb') !== -1) {
