@@ -1497,11 +1497,55 @@
       return (state.socialIdeas || []).filter(function(i) { return !i.used; });
     }
 
+    function getOpenSocialAgenda() {
+      return (state.socialAgenda || []).filter(function(a) { return !a.done; });
+    }
+
+    function getNextSocialBlockDueInfo() {
+      const now = new Date();
+      const todayJsDay = now.getDay();
+      const nowMins = getRealNowMinutes();
+
+      for (let offset = 0; offset < 7; offset++) {
+        const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+        const dayName = JS_DAY_MAP[targetDate.getDay()];
+        const dayBlocks = (state.schedule && state.schedule[dayName]) ? state.schedule[dayName] : [];
+        const socialBlocks = dayBlocks
+          .filter(function(b) { return b.cat === 'social' || b.isSocialBlock; })
+          .sort(function(a, b) { return a.start - b.start; });
+
+        if (socialBlocks.length > 0) {
+          // On today, skip if all social blocks for today have already ended
+          if (offset === 0 && socialBlocks[socialBlocks.length - 1].end <= nowMins) {
+            continue;
+          }
+          const dueIso = new Date(Date.UTC(
+            targetDate.getFullYear(),
+            targetDate.getMonth(),
+            targetDate.getDate(),
+            12, 0, 0
+          )).toISOString();
+          const dueLabel = offset === 0
+            ? 'Due Today'
+            : ('Due ' + dayName + ' ' + (targetDate.getMonth() + 1) + '/' + targetDate.getDate());
+          return { dueIso: dueIso, dueLabel: dueLabel, isToday: offset === 0 };
+        }
+      }
+
+      const fallbackIso = new Date(Date.UTC(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        12, 0, 0
+      )).toISOString();
+      return { dueIso: fallbackIso, dueLabel: 'Due Today', isToday: true };
+    }
+
     function getEffectiveDayBlocks(day) {
       const base = JSON.parse(JSON.stringify(state.schedule[day] || []));
-      const manualHolds = (state.oneOffHolds && state.oneOffHolds[day]) ? state.oneOffHolds[day] : [];
-      const icsDayHolds = (state.icsHolds && state.icsHolds[day]) ? state.icsHolds[day] : [];
-      const holds = manualHolds.concat(icsDayHolds);
+      const manualHolds = state.oneOffHolds[day] || [];
+      const icsHolds = (state.icsHolds && state.icsHolds[day]) ? state.icsHolds[day] : [];
+      const holds = manualHolds.concat(icsHolds);
       const activeRepairs = getActiveRepairs();
       const flexEnabled = state.smartBenchFlex !== false;
 
@@ -1853,7 +1897,46 @@
       showToast('Saved to Social Ideas');
     }
 
-    /* ================= QUICK ADD MODAL ================= */
+    function addSocialAgendaItem(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el || !el.value.trim()) return;
+      const text = el.value.trim();
+      const nextDue = getNextSocialBlockDueInfo();
+      state.socialAgenda.unshift({
+        id: 'soc-a-' + Date.now(),
+        text: text,
+        due: nextDue.dueLabel,
+        isDueTodayOrPast: nextDue.isToday,
+        isOverdue: false,
+        done: false
+      });
+      el.value = '';
+      apiPostSync({ action: 'addSocial', title: text, isAgenda: true, dueIso: nextDue.dueIso });
+      saveState();
+      render();
+      showToast('Added to Social Agenda (' + nextDue.dueLabel + ')');
+    }
+
+    function promoteIdeaToAgenda(id) {
+      const idx = (state.socialIdeas || []).findIndex(function(i) { return i.id === id; });
+      if (idx === -1) return;
+      const idea = state.socialIdeas[idx];
+      state.socialIdeas.splice(idx, 1);
+      const nextDue = getNextSocialBlockDueInfo();
+      state.socialAgenda.unshift({
+        id: idea.id,
+        text: idea.text,
+        due: nextDue.dueLabel,
+        isDueTodayOrPast: nextDue.isToday,
+        isOverdue: false,
+        done: false
+      });
+      apiPostSync({ action: 'promoteSocialIdea', id: idea.id, dueIso: nextDue.dueIso });
+      saveState();
+      render();
+      showToast('Promoted to Social Agenda (' + nextDue.dueLabel + ')');
+    }
+
     function openQuickAddModal() {
       document.getElementById('quickAddModal').classList.add('open');
     }
@@ -2125,23 +2208,6 @@
         }
       } catch (e) {
         // Silent fail; manual re-link remains available in Settings
-      }
-    }
-
-    async function disableNativePushOnDevice() {
-      try {
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.ready;
-          const sub = await reg.pushManager.getSubscription();
-          if (sub) await sub.unsubscribe();
-        }
-        await apiPostSync({ action: 'savePushSubscription', subscription: null });
-        state.hasPushSub = false;
-        saveState();
-        renderPushSettingsControls();
-        setPushStatusNote('Device push subscription removed.');
-      } catch (err) {
-        setPushStatusNote('Error unlinking: ' + err.message);
       }
     }
 
@@ -2435,7 +2501,7 @@
     function renderHeaderPillsAndStrip() {
       const activeSales = getActiveSales();
       const activeRepairs = getActiveRepairs();
-      const unusedIdeas = getUnusedIdeas();
+      const openAgenda = getOpenSocialAgenda();
       const prog = getCombinedProgressForDay(state.selectedDay);
 
       const pillBar = document.getElementById('statusPillBar');
@@ -2454,7 +2520,7 @@
         '</button>' +
         '<button type="button" class="status-pill pill-social" onclick="toggleTopDrawer(\'social\')">' +
           ICONS.sparkle +
-          '<span>Social: ' + unusedIdeas.length + '</span>' +
+          '<span>Social: ' + openAgenda.length + '</span>' +
         '</button>';
 
       const realToday = getRealTodayDay();
@@ -2569,28 +2635,60 @@
             '</div>' +
           '</div>';
       } else if (state.openTopDrawer === 'social') {
-        const ideasHtml = (state.socialIdeas || []).map(function(idea) {
-          return (
-            '<div class="check-row" onclick="toggleSocialIdea(\'' + idea.id + '\')">' +
-              '<div class="check-left">' +
-                '<span class="circle-check' + (idea.used ? ' checked' : '') + '">' + (idea.used ? '✓' : '') + '</span>' +
-                '<span class="check-label' + (idea.used ? ' done' : '') + '">' + escapeHtml(idea.text) + '</span>' +
-              '</div>' +
-              '<span class="check-tag">' + escapeHtml(idea.tag) + '</span>' +
-            '</div>'
-          );
-        }).join('');
+        const agendaList = state.socialAgenda || [];
+        const ideasList = state.socialIdeas || [];
+
+        const agendaHtml = agendaList.length === 0
+          ? '<div style="font-size:12px; color:var(--text-muted); padding:4px 0;">No scheduled social agenda items.</div>'
+          : agendaList.map(function(a) {
+              const dueClass = a.isOverdue ? ' is-overdue' : (a.isDueTodayOrPast ? ' is-today' : '');
+              return (
+                '<div class="check-row" onclick="toggleSocialAgenda(\'' + a.id + '\')">' +
+                  '<div class="check-left">' +
+                    '<span class="circle-check' + (a.done ? ' checked' : '') + '">' + (a.done ? '✓' : '') + '</span>' +
+                    '<span class="check-label' + (a.done ? ' done' : '') + '">' + escapeHtml(a.text) + '</span>' +
+                  '</div>' +
+                  '<span class="check-tag' + dueClass + '">' + escapeHtml(a.due || 'Agenda') + '</span>' +
+                '</div>'
+              );
+            }).join('');
+
+        const ideasHtml = ideasList.length === 0
+          ? '<div style="font-size:12px; color:var(--text-muted); padding:4px 0;">Idea vault is empty.</div>'
+          : ideasList.map(function(idea) {
+              const promoteBtn = !idea.used
+                ? '<button type="button" class="check-tag" style="border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; cursor:pointer;" onclick="event.stopPropagation(); promoteIdeaToAgenda(\'' + idea.id + '\')">→ Agenda</button>'
+                : '';
+              return (
+                '<div class="check-row" onclick="toggleSocialIdea(\'' + idea.id + '\')">' +
+                  '<div class="check-left">' +
+                    '<span class="circle-check' + (idea.used ? ' checked' : '') + '">' + (idea.used ? '✓' : '') + '</span>' +
+                    '<span class="check-label' + (idea.used ? ' done' : '') + '">' + escapeHtml(idea.text) + '</span>' +
+                  '</div>' +
+                  '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+                    promoteBtn +
+                    '<span class="check-tag">' + escapeHtml(idea.tag) + '</span>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
 
         host.innerHTML =
           '<div class="top-drawer">' +
             '<div class="drawer-header">' +
-              '<div class="drawer-title" style="color:#7dd3fc;">' + ICONS.sparkle + '<span>TARPLEY: Social Idea Vault</span></div>' +
+              '<div class="drawer-title" style="color:#7dd3fc;">' + ICONS.sparkle + '<span>TARPLEY: Social</span></div>' +
               '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'social\')">Close</button>' +
             '</div>' +
-            '<div style="display:flex; flex-direction:column; gap:6px;">' + ideasHtml + '</div>' +
-            '<div class="inline-add-row">' +
-              '<input type="text" class="inline-input" id="topSocialInput" placeholder="Quick content hook or reel idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'topSocialInput\')" />' +
-              '<button type="button" class="inline-add-btn" onclick="addSocialIdea(\'topSocialInput\')">Add</button>' +
+            '<div style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:#7dd3fc; margin-bottom:6px;">Upcoming Agenda (' + getOpenSocialAgenda().length + ' Open)</div>' +
+            '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">' + agendaHtml + '</div>' +
+            '<div style="border-top:1px solid var(--border-subtle); padding-top:9px; margin-top:4px;">' +
+              '<div style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-secondary); margin-bottom:6px;">Idea Vault (' + getUnusedIdeas().length + ')</div>' +
+              '<div style="display:flex; flex-direction:column; gap:6px;">' + ideasHtml + '</div>' +
+            '</div>' +
+            '<div class="inline-add-row" style="margin-top:9px;">' +
+              '<input type="text" class="inline-input" id="topSocialInput" placeholder="Add social post or hook idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'topSocialInput\')" />' +
+              '<button type="button" class="inline-add-btn" style="border-color:rgba(56,189,248,0.4); color:#7dd3fc;" onclick="addSocialAgendaItem(\'topSocialInput\')">+ Agenda</button>' +
+              '<button type="button" class="inline-add-btn" onclick="addSocialIdea(\'topSocialInput\')">+ Idea</button>' +
             '</div>' +
           '</div>';
       }
@@ -2713,19 +2811,24 @@
             '</div>';
         } else if (isExpanded && b.isSocialBlock) {
           const aRows = (state.socialAgenda || []).map(function(a) {
+            const dueClass = a.isOverdue ? ' is-overdue' : (a.isDueTodayOrPast ? ' is-today' : '');
             return (
               '<div class="check-row" onclick="event.stopPropagation(); toggleSocialAgenda(\'' + a.id + '\')">' +
                 '<div class="check-left">' +
                   '<span class="circle-check' + (a.done ? ' checked' : '') + '">' + (a.done ? '✓' : '') + '</span>' +
                   '<span class="check-label' + (a.done ? ' done' : '') + '">' + escapeHtml(a.text) + '</span>' +
                 '</div>' +
-                '<span class="check-tag">Agenda</span>' +
+                '<span class="check-tag' + dueClass + '">' + escapeHtml(a.due || 'Agenda') + '</span>' +
               '</div>'
             );
           }).join('');
           inlineDrawerHtml =
             '<div class="inline-drawer" onclick="event.stopPropagation()">' +
-              aRows +
+              (aRows || '<div style="font-size:12px; color:var(--text-muted); padding:2px 0;">No scheduled social agenda items.</div>') +
+              '<div class="inline-add-row">' +
+                '<input type="text" class="inline-input" id="inSoc-' + b.id + '" placeholder="Add scheduled post or video..." onkeydown="if(event.key===\'Enter\') addSocialAgendaItem(\'inSoc-' + b.id + '\')" />' +
+                '<button type="button" class="inline-add-btn" onclick="addSocialAgendaItem(\'inSoc-' + b.id + '\')">Add</button>' +
+              '</div>' +
             '</div>';
         }
 
