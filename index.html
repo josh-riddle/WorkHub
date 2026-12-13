@@ -1117,6 +1117,125 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* ================= RESPONSIVE TABLET & DESKTOP COMMAND CENTER ================= */
+    .workspace-grid {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tablet-queues-pane {
+      display: none;
+    }
+
+    @media (min-width: 820px) and (min-height: 550px) {
+      .app-shell {
+        max-width: 100%;
+        border-left: none;
+        border-right: none;
+      }
+
+      .top-header {
+        padding: 14px 22px 12px;
+      }
+
+      .brand-group {
+        flex: 0 1 auto;
+        gap: 10px;
+      }
+
+      .brand-date {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 7px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+      }
+
+      /* Hide phone-only status pills & popover drawers since live queues stay open on the right */
+      .header-row-2,
+      .top-drawer-host {
+        display: none;
+      }
+
+      .day-tab {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 5px;
+        padding: 8px 6px;
+      }
+
+      .day-tab .d-sub {
+        margin-top: 0;
+        font-size: 11px;
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.96fr);
+        align-items: stretch;
+      }
+
+      .main-viewport {
+        min-width: 0;
+        border-right: 1px solid var(--border-subtle);
+        padding: 16px 22px 24px;
+      }
+
+      .tablet-queues-pane {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px 22px 24px;
+        background: rgba(9, 11, 15, 0.32);
+      }
+
+      .queue-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 15px;
+        padding: 12px 13px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .queue-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+
+      .queue-panel-title {
+        font-size: 12.5px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .queue-count-badge {
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 2px 8px;
+        border-radius: 999px;
+      }
+
+      .weekly-scroll-shell {
+        height: calc(100dvh - 195px);
+        max-height: calc(100dvh - 195px);
+      }
+
+      .weekly-board {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1178,8 +1297,14 @@
       <div class="top-drawer-host" id="topDrawerHost"></div>
     </header>
 
-    <!-- Main Timeline / Weekly Grid Viewport -->
-    <main class="main-viewport" id="mainViewHost"></main>
+    <!-- Responsive Workspace (1-Col on Phone, 2-Col Command Center on Tablet/Desktop) -->
+    <div class="workspace-grid">
+      <!-- Main Timeline / Weekly Grid Viewport -->
+      <main class="main-viewport" id="mainViewHost"></main>
+
+      <!-- Persistent Live Task Queues (Visible on Tablet/Desktop >= 820x550) -->
+      <aside class="tablet-queues-pane" id="tabletQueuesPane"></aside>
+    </div>
   </div>
 
   <!-- QUICK ADD MODAL -->
@@ -2797,12 +2922,109 @@
 
       renderHeaderPillsAndStrip();
       renderTopDrawer();
+      renderTabletQueuesPane();
 
       if (state.viewMode === 'today') {
         renderTodayView();
       } else {
         renderWeeklyGridView();
       }
+    }
+
+    function renderTabletQueuesPane() {
+      const host = document.getElementById('tabletQueuesPane');
+      if (!host) return;
+
+      const activeSales = getActiveSales();
+      const activeRepairs = getActiveRepairs();
+      const openAgenda = getOpenSocialAgenda();
+      const unusedIdeas = getUnusedIdeas();
+
+      const salesRows = (state.sales || []).length === 0
+        ? '<div style="font-size:12px; color:var(--text-muted); padding:2px 0;">No active sales follow-ups.</div>'
+        : (state.sales || []).map(function(s) {
+            return renderSalesChecklistRow(s, 'tab-sales', s.due || 'Follow-up', false);
+          }).join('');
+
+      const repairRows = (state.repairs || []).length === 0
+        ? '<div style="font-size:12px; color:var(--text-muted); padding:2px 0;">Bench queue clear.</div>'
+        : (state.repairs || []).map(function(r) {
+            return renderRepairChecklistRow(r, 'tab-bench', r.due, false);
+          }).join('');
+
+      const agendaRows = (state.socialAgenda || []).length === 0
+        ? '<div style="font-size:12px; color:var(--text-muted); padding:2px 0;">No scheduled social posts.</div>'
+        : (state.socialAgenda || []).map(function(a) {
+            const dueClass = a.isOverdue ? ' is-overdue' : (a.isDueTodayOrPast ? ' is-today' : '');
+            return (
+              '<div class="check-row" onclick="toggleSocialAgenda(\'' + a.id + '\')">' +
+                '<div class="check-left">' +
+                  '<span class="circle-check' + (a.done ? ' checked' : '') + '">' + (a.done ? '✓' : '') + '</span>' +
+                  '<span class="check-label' + (a.done ? ' done' : '') + '">' + escapeHtml(a.text) + '</span>' +
+                '</div>' +
+                '<span class="check-tag' + dueClass + '">' + escapeHtml(a.due || 'Agenda') + '</span>' +
+              '</div>'
+            );
+          }).join('');
+
+      const ideaRows = (state.socialIdeas || []).map(function(idea) {
+        const promoteBtn = !idea.used
+          ? '<button type="button" class="check-tag" style="border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; cursor:pointer;" onclick="event.stopPropagation(); promoteIdeaToAgenda(\'' + idea.id + '\')">→ Agenda</button>'
+          : '';
+        return (
+          '<div class="check-row" onclick="toggleSocialIdea(\'' + idea.id + '\')">' +
+            '<div class="check-left">' +
+              '<span class="circle-check' + (idea.used ? ' checked' : '') + '">' + (idea.used ? '✓' : '') + '</span>' +
+              '<span class="check-label' + (idea.used ? ' done' : '') + '">' + escapeHtml(idea.text) + '</span>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+              promoteBtn +
+              '<span class="check-tag">' + escapeHtml(idea.tag) + '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      host.innerHTML =
+        '<section class="queue-panel">' +
+          '<div class="queue-panel-head">' +
+            '<div class="queue-panel-title" style="color:#6ee7b7;">' + ICONS.sales + '<span>TARPLEY: Sales Follow-Ups</span></div>' +
+            '<span class="queue-count-badge" style="color:#6ee7b7; background:var(--accent-open-bg);">' + activeSales.length + ' Active</span>' +
+          '</div>' +
+          salesRows +
+          '<div class="inline-add-row">' +
+            '<input type="text" class="inline-input" id="tabSalesInput" placeholder="Add quote or callback..." onkeydown="if(event.key===\'Enter\') addSalesItem(\'tabSalesInput\')" />' +
+            '<button type="button" class="inline-add-btn" onclick="addSalesItem(\'tabSalesInput\')">Add</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="queue-panel">' +
+          '<div class="queue-panel-head">' +
+            '<div class="queue-panel-title" style="color:#d8b4fe;">' + ICONS.wrench + '<span>TARPLEY: Repairs Queue</span></div>' +
+            '<span class="queue-count-badge" style="color:#d8b4fe; background:var(--accent-repair-bg);">' + activeRepairs.length + ' on Bench</span>' +
+          '</div>' +
+          repairRows +
+          '<div class="inline-add-row">' +
+            '<input type="text" class="inline-input" id="tabRepairInput" placeholder="Add guitar work order..." onkeydown="if(event.key===\'Enter\') addRepairItem(\'tabRepairInput\')" />' +
+            '<button type="button" class="inline-add-btn" onclick="addRepairItem(\'tabRepairInput\')">Add</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="queue-panel">' +
+          '<div class="queue-panel-head">' +
+            '<div class="queue-panel-title" style="color:#7dd3fc;">' + ICONS.sparkle + '<span>TARPLEY: Social Agenda & Vault</span></div>' +
+            '<span class="queue-count-badge" style="color:#7dd3fc; background:var(--accent-social-bg);">' + openAgenda.length + ' Open</span>' +
+          '</div>' +
+          agendaRows +
+          (ideaRows
+            ? '<div style="font-size:10px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-muted); margin-top:4px;">Idea Vault (' + unusedIdeas.length + ')</div>' + ideaRows
+            : '') +
+          '<div class="inline-add-row">' +
+            '<input type="text" class="inline-input" id="tabSocialInput" placeholder="Add post or video idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'tabSocialInput\')" />' +
+            '<button type="button" class="inline-add-btn" style="border-color:rgba(56,189,248,0.4); color:#7dd3fc;" onclick="addSocialAgendaItem(\'tabSocialInput\')">+ Agenda</button>' +
+            '<button type="button" class="inline-add-btn" onclick="addSocialIdea(\'tabSocialInput\')">+ Idea</button>' +
+          '</div>' +
+        '</section>';
     }
 
     function renderHeaderPillsAndStrip() {
