@@ -604,15 +604,17 @@
     .tap-complete-btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 7px 14px;
-      border-radius: 10px;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 7px;
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(148, 163, 184, 0.28);
       color: #94a3b8;
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: all 0.14s ease;
     }
 
@@ -627,10 +629,10 @@
     }
 
     .tap-complete-circle {
-      width: 15px;
-      height: 15px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
-      border: 1.75px solid #94a3b8;
+      border: 1.5px solid #94a3b8;
       display: inline-block;
       flex-shrink: 0;
     }
@@ -2821,7 +2823,9 @@
 
       const cardsHtml = blocks.map(function(b) {
         const durMins = b.end - b.start;
-        const minHeight = Math.round(88 + Math.sqrt(durMins) * 4.2);
+        const minHeight = b.completable
+          ? Math.round(74 + Math.sqrt(durMins) * 2.4)
+          : Math.round(88 + Math.sqrt(durMins) * 4.2);
 
         const isNow = isViewingToday && simMins >= b.start && simMins < b.end;
 
@@ -2925,18 +2929,21 @@
             '</div>';
         }
 
-        let footerHtml = '';
+        let topRightControlHtml = '';
         if (b.completable) {
           const doneTs = state.completed[b.id];
-          footerHtml =
-            '<div class="card-footer-row">' +
-              '<button type="button" class="tap-complete-btn' + (doneTs ? ' done' : '') + '" onclick="event.stopPropagation(); toggleBlockComplete(\'' + b.id + '\')">' +
-                (doneTs
-                  ? '<span>✓ Completed ' + doneTs + '</span>'
-                  : '<span class="tap-complete-circle"></span><span>Tap Complete</span>') +
-              '</button>' +
-            '</div>';
-        } else if (b.cat === 'open') {
+          topRightControlHtml =
+            '<button type="button" class="tap-complete-btn' + (doneTs ? ' done' : '') + '" onclick="event.stopPropagation(); toggleBlockComplete(\'' + b.id + '\')">' +
+              (doneTs
+                ? '<span>✓ ' + doneTs + '</span>'
+                : '<span class="tap-complete-circle"></span><span>Complete</span>') +
+            '</button>';
+        } else if (accordionChip) {
+          topRightControlHtml = '<span class="accordion-chip' + (isExpanded ? ' open' : '') + '">' + accordionChip + '</span>';
+        }
+
+        let footerHtml = '';
+        if (b.cat === 'open') {
           footerHtml =
             '<div class="card-footer-row">' +
               '<span class="sync-badge">Available</span>' +
@@ -2970,7 +2977,7 @@
                   '<span class="time-range">' + minsToTimeStr(b.start) + ' - ' + minsToTimeStr(b.end) + '</span>' +
                   '<span class="dur-badge">' + formatDuration(durMins) + '</span>' +
                 '</div>' +
-                (accordionChip ? '<span class="accordion-chip' + (isExpanded ? ' open' : '') + '">' + accordionChip + '</span>' : '') +
+                topRightControlHtml +
               '</div>' +
               '<div class="block-title">' + displayTitleHtml + '</div>' +
               '<div class="block-sub' + (clampSub ? ' clamp-single' : '') + '">' + escapeHtml(displaySub) + '</div>' +
