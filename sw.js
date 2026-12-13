@@ -1,4 +1,5 @@
-const CACHE_NAME = 'workhub-shell-v8';
+const CACHE_NAME = 'workhub-shell-v9';
+const SYNC_URL = 'https://script.google.com/macros/s/AKfycbwckwMCH3fYTmlx1npocd2HX7nTy84JP_RJbTyBdrbh7R3O3bkNWILtOkY35d9doCPp/exec';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -130,5 +131,34 @@ self.addEventListener('notificationclick', function(event) {
       }
       if (clients.openWindow) return clients.openWindow('./index.html');
     })
+  );
+});
+
+self.addEventListener('pushsubscriptionchange', function(event) {
+  event.waitUntil(
+    (async function() {
+      try {
+        const appServerKey =
+          (event.oldSubscription && event.oldSubscription.options && event.oldSubscription.options.applicationServerKey) ||
+          null;
+        if (!appServerKey) return;
+
+        const newSub = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey
+        });
+
+        await fetch(SYNC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'savePushSubscription',
+            subscription: newSub.toJSON()
+          })
+        });
+      } catch (err) {
+        // Fallback auto-heal on next app open will re-sync if offline
+      }
+    })()
   );
 });
