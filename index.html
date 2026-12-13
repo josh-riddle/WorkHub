@@ -250,6 +250,34 @@
       gap: 5px;
     }
 
+    .day-strip.has-stepper {
+      grid-template-columns: 24px repeat(7, 1fr) 24px;
+      gap: 4px;
+    }
+
+    .strip-nav-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+
+    .strip-nav-btn:active:not(:disabled) {
+      transform: scale(0.94);
+      background: var(--bg-card-elevated);
+    }
+
+    .strip-nav-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
     .day-tab {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -260,6 +288,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      position: relative;
       transition: all 0.15s ease;
     }
 
@@ -270,11 +299,29 @@
       line-height: 1.2;
     }
 
+    .day-tab .d-date {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
     .day-tab .d-sub {
       font-size: 10px;
       font-weight: 600;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .day-tab.has-event-dot::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #f43f5e;
     }
 
     .day-tab.active {
@@ -286,6 +333,10 @@
       color: #090b0f;
     }
 
+    .day-tab.active .d-date {
+      color: #334155;
+    }
+
     .day-tab.active .d-sub {
       color: #334155;
       font-weight: 700;
@@ -293,21 +344,20 @@
 
     /* ================= EXPANDABLE TOP DRAWERS ================= */
     .top-drawer-host {
-      padding: 0;
+      margin-top: 8px;
     }
 
     .top-drawer {
-      margin-top: 10px;
       background: var(--bg-card-elevated);
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       padding: 12px;
-      max-height: 48vh;
-      overflow-y: auto;
-      animation: fadeSlide 0.16s ease-out;
+      margin-top: 2px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      animation: slideDown 0.16s ease-out;
     }
 
-    @keyframes fadeSlide {
+    @keyframes slideDown {
       from { opacity: 0; transform: translateY(-6px); }
       to { opacity: 1; transform: translateY(0); }
     }
@@ -323,7 +373,7 @@
       font-size: 13px;
       font-weight: 700;
       color: #e2e8f0;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 6px;
     }
@@ -344,7 +394,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 12px 14px 16px;
+      padding: 12px 14px 20px;
     }
 
     .summary-bar {
@@ -353,6 +403,7 @@
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 12px;
+      flex-shrink: 0;
     }
 
     .open-summary-pill {
@@ -365,6 +416,7 @@
       background: var(--accent-open-bg);
       border: 1px solid var(--accent-open-border);
       color: #34d399;
+      white-space: nowrap;
     }
 
     .quick-add-btn {
@@ -376,6 +428,10 @@
       padding: 6px 12px;
       border-radius: 999px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
     }
 
     .jump-now-btn {
@@ -390,30 +446,35 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
     }
 
     /* ================= TIMELINE BLOCK CARDS ================= */
     .timeline-stack {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .block-card {
       position: relative;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 13px 14px 13px 18px;
+      border-radius: 15px;
+      padding: 12px 14px 12px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
-      transition: opacity 0.2s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, opacity 0.18s ease, border-color 0.18s ease;
     }
 
     .block-card.is-accordion {
       cursor: pointer;
+    }
+
+    .block-card.is-completed {
+      opacity: 0.56;
     }
 
     .block-rail {
@@ -422,8 +483,6 @@
       top: 0;
       bottom: 0;
       width: 4px;
-      background: var(--border-strong);
-      z-index: 1;
     }
 
     .cat-open {
@@ -459,7 +518,7 @@
       background: var(--bg-card);
     }
     .cat-lunch .block-rail { background: #64748b; }
-    .cat-lunch .dur-badge { background: rgba(100, 116, 139, 0.16); color: #94a3b8; border-color: rgba(148, 163, 184, 0.22); }
+    .cat-lunch .dur-badge { background: rgba(100, 116, 139, 0.16); color: #94a3b8; border-color: rgba(148, 163, 184, 0.2); }
 
     .cat-hold {
       border-color: var(--accent-hold-border);
@@ -471,35 +530,11 @@
     .cat-hold.is-pending-invite {
       border-style: dashed;
       border-color: rgba(244, 63, 94, 0.5);
-      background: linear-gradient(180deg, rgba(244, 63, 94, 0.04) 0%, rgba(22, 27, 38, 0.72) 100%);
-    }
-    .cat-hold.is-pending-invite .block-rail {
-      background: repeating-linear-gradient(
-        to bottom,
-        var(--accent-hold) 0px,
-        var(--accent-hold) 6px,
-        transparent 6px,
-        transparent 11px
-      );
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.04) 0%, var(--bg-card) 100%);
     }
 
     .block-card.is-now {
-      border-color: rgba(244, 63, 94, 0.6);
-      background: linear-gradient(180deg, rgba(244, 63, 94, 0.08) 0%, var(--bg-card) 100%);
-      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.22);
-    }
-
-    .block-card.is-completed {
-      opacity: 0.52;
-      border-color: var(--border-subtle);
-      background: var(--bg-card);
-    }
-    .block-card.is-completed .block-rail {
-      background: #475569;
-    }
-    .block-card.is-completed .block-title {
-      text-decoration: line-through;
-      color: var(--text-secondary);
+      box-shadow: 0 0 0 1px rgba(203, 213, 225, 0.32), 0 10px 24px rgba(0, 0, 0, 0.42);
     }
 
     .card-top-row {
@@ -507,7 +542,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .time-meta {
@@ -518,13 +553,12 @@
     }
 
     .now-badge {
-      background: rgba(244, 63, 94, 0.2);
-      border: 1px solid rgba(244, 63, 94, 0.45);
-      color: #fda4af;
+      background: #cbd5e1;
+      color: #090b0f;
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.04em;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 5px;
     }
 
@@ -532,6 +566,7 @@
       font-size: 12px;
       font-weight: 700;
       color: var(--text-secondary);
+      letter-spacing: -0.01em;
     }
 
     .dur-badge {
@@ -543,21 +578,23 @@
     }
 
     .accordion-chip {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      background: rgba(148, 163, 184, 0.1);
-      border: 1px solid var(--border-subtle);
-      padding: 3px 8px;
-      border-radius: 7px;
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .accordion-arrow {
+    .accordion-chip .accordion-arrow {
       display: inline-block;
-      transition: transform 0.2s ease;
+      transition: transform 0.16s ease;
     }
 
     .accordion-chip.open .accordion-arrow {
@@ -565,25 +602,26 @@
     }
 
     .block-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: #e2e8f0;
-      margin-bottom: 3px;
-      letter-spacing: -0.01em;
-    }
-
-    .title-count-repair {
-      color: #c084fc;
-      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      margin-bottom: 2px;
     }
 
     .title-count-sales {
-      color: #34d399;
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .title-count-repair {
+      color: #d8b4fe;
       font-weight: 700;
     }
 
     .block-sub {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-secondary);
       line-height: 1.35;
     }
@@ -598,61 +636,61 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      margin-top: 10px;
+      margin-top: 8px;
+      gap: 8px;
+    }
+
+    .sync-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      letter-spacing: 0.01em;
     }
 
     .tap-complete-btn {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 8px;
-      border-radius: 7px;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
       font-size: 11px;
       font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 7px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.14s ease;
+      transition: all 0.15s ease;
     }
 
-    .tap-complete-btn:active {
-      transform: scale(0.97);
-    }
-
-    .tap-complete-btn.done {
-      border-color: rgba(16, 185, 129, 0.4);
-      background: rgba(16, 185, 129, 0.14);
-      color: #34d399;
+    .tap-complete-btn:hover {
+      border-color: var(--accent-ecom-border);
+      color: #fcd34d;
     }
 
     .tap-complete-circle {
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      border: 1.5px solid #94a3b8;
+      border: 1.6px solid currentColor;
       display: inline-block;
       flex-shrink: 0;
     }
 
-    .sync-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: var(--accent-open-bg);
-      border: 1px solid var(--accent-open-border);
+    .tap-complete-btn.done {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
       color: #34d399;
-      font-size: 12px;
-      font-weight: 700;
     }
 
-    /* ================= INLINE ACCORDION DRAWERS ================= */
+    /* Inline Accordion Drawer inside Block Cards */
     .inline-drawer {
-      margin-top: 12px;
+      margin-top: 11px;
       padding-top: 10px;
       border-top: 1px solid var(--border-subtle);
       display: flex;
@@ -1133,7 +1171,7 @@
       <!-- Status Pills -->
       <div class="header-row-2" id="statusPillBar"></div>
 
-      <!-- 7-Day Selector Strip -->
+      <!-- 7-Day Selector Strip (with inline < > caps in Stepper mode) -->
       <div class="day-strip" id="dayStrip"></div>
 
       <!-- Expandable Top Pill Drawers (Sticky inside header below days) -->
@@ -1148,26 +1186,39 @@
   <div class="modal-backdrop" id="quickAddModal" onclick="if(event.target===this) closeQuickAddModal()">
     <div class="modal-sheet">
       <div class="drawer-header">
-        <div class="drawer-title">+ Quick Add One-Off Block</div>
+        <div class="drawer-title">+ Quick Add on <span id="qaTargetDateLabel" style="color:#7dd3fc;"></span></div>
         <button type="button" class="drawer-close" onclick="closeQuickAddModal()">Cancel</button>
       </div>
-      <div class="form-group">
-        <label class="form-label">Block Title</label>
-        <input type="text" class="form-control" id="qaTitle" placeholder="e.g., Rep meeting / Lesson room check" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="form-group">
+          <label class="form-label">Block Type</label>
+          <select class="form-control" id="qaCat" onchange="onQuickAddCatChange()">
+            <option value="hold">Hold / Meeting</option>
+            <option value="social">Social Media</option>
+            <option value="repair">Guitar Repair Bench</option>
+            <option value="open">Open / Floor Sales</option>
+            <option value="ecom">Shopify & Reverb</option>
+            <option value="lunch">Lunch / Off</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Block Title</label>
+          <input type="text" class="form-control" id="qaTitle" placeholder="e.g., Rep meeting / Video shoot" />
+        </div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="form-group">
           <label class="form-label">Start Time</label>
-          <input type="time" class="form-control" id="qaStart" value="14:00" />
+          <input type="time" class="form-control" id="qaStart" value="10:00" />
         </div>
         <div class="form-group">
           <label class="form-label">End Time</label>
-          <input type="time" class="form-control" id="qaEnd" value="14:45" />
+          <input type="time" class="form-control" id="qaEnd" value="11:00" />
         </div>
       </div>
       <div class="form-group">
         <label class="form-label">Note (Optional)</label>
-        <input type="text" class="form-control" id="qaNote" placeholder="Carves around Floor Sales, Repair, Social & Lunch" />
+        <input type="text" class="form-control" id="qaNote" placeholder="Date-specific block (carves around existing schedule)" />
       </div>
       <button type="button" class="tap-complete-btn done" style="width:100%; justify-content:center; padding:10px;" onclick="submitQuickAdd()">
         Save Quick Add
@@ -1211,21 +1262,16 @@
         <button type="button" id="smartBenchToggleBtn" class="drawer-close" onclick="toggleSmartBenchFlex()">ON</button>
       </div>
 
-      <!-- Discord Block Nudges Preference -->
-      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <div>
-            <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Discord Block Nudges (5m Ahead)</div>
-            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Webhook alerts before scheduled blocks start</div>
-          </div>
-          <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
-            <button type="button" id="discordModeAll" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('all')">All</button>
-            <button type="button" id="discordModeBusy" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('busy')">Busy</button>
-            <button type="button" id="discordModeOff" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('off')">Off</button>
-          </div>
+      <!-- Calendar Look-Ahead Mode Preference -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Calendar Look-Ahead</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Rolling 7-day window, static Mon–Sun, or week stepper</div>
         </div>
-        <div style="margin-top:8px; display:flex; justify-content:flex-end;">
-          <button type="button" class="drawer-close" onclick="triggerTestNotification('discord')">Test Discord</button>
+        <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
+          <button type="button" id="calModeRolling" class="view-btn" style="padding:4px 7px; font-size:10.5px;" onclick="setCalendarMode('rolling')">Rolling 7d</button>
+          <button type="button" id="calModeStatic" class="view-btn" style="padding:4px 7px; font-size:10.5px;" onclick="setCalendarMode('static')">Mon–Sun</button>
+          <button type="button" id="calModeStepper" class="view-btn" style="padding:4px 7px; font-size:10.5px;" onclick="setCalendarMode('stepper')">Stepper</button>
         </div>
       </div>
 
@@ -1341,22 +1387,92 @@
       return now.getHours() * 60 + now.getMinutes();
     }
 
-    function buildCurrentWeekDates() {
-      const now = new Date();
-      const jsDay = now.getDay();
-      const mondayOffset = jsDay === 0 ? -6 : (1 - jsDay);
-      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + mondayOffset);
-      const map = {};
-      DAYS.forEach(function(dayName, idx) {
-        const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + idx);
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        map[dayName] = mm + '/' + dd;
-      });
-      return map;
+    function formatDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
     }
 
-    const DAY_DATES = buildCurrentWeekDates();
+    function parseDateKey(key) {
+      const p = String(key || '').split('-').map(Number);
+      if (p.length === 3 && !isNaN(p[0])) {
+        return new Date(p[0], p[1] - 1, p[2]);
+      }
+      return new Date();
+    }
+
+    function getRealTodayDateKey() {
+      return formatDateKey(new Date());
+    }
+
+    function formatShortMD(d) {
+      return (d.getMonth() + 1) + '/' + d.getDate();
+    }
+
+    function getMondayOfWeek(baseDate) {
+      const jsDay = baseDate.getDay();
+      const mondayOffset = jsDay === 0 ? -6 : (1 - jsDay);
+      return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + mondayOffset);
+    }
+
+    function getVisibleDaysList() {
+      const now = new Date();
+      const todayKey = formatDateKey(now);
+      const mode = (state && state.calendarMode) || 'rolling';
+      const weekOffset = (state && typeof state.weekOffset === 'number') ? state.weekOffset : 0;
+      const list = [];
+
+      if (mode === 'rolling') {
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+          const dk = formatDateKey(d);
+          list.push({
+            dateObj: d,
+            dateKey: dk,
+            dayName: JS_DAY_MAP[d.getDay()],
+            shortDate: formatShortMD(d),
+            isToday: dk === todayKey
+          });
+        }
+      } else {
+        const mon = getMondayOfWeek(now);
+        const offsetDays = mode === 'stepper' ? (weekOffset * 7) : 0;
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + offsetDays + i);
+          const dk = formatDateKey(d);
+          list.push({
+            dateObj: d,
+            dateKey: dk,
+            dayName: JS_DAY_MAP[d.getDay()],
+            shortDate: formatShortMD(d),
+            isToday: dk === todayKey
+          });
+        }
+      }
+      return list;
+    }
+
+    function migrateLegacyDayHoldsToDates(holdsObj) {
+      if (!holdsObj || typeof holdsObj !== 'object') return {};
+      const now = new Date();
+      const mon = getMondayOfWeek(now);
+      const out = {};
+      Object.keys(holdsObj).forEach(function(k) {
+        const list = holdsObj[k];
+        if (!Array.isArray(list) || list.length === 0) return;
+        const dayIdx = DAYS.indexOf(k);
+        if (dayIdx !== -1) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + dayIdx);
+          const dk = formatDateKey(d);
+          out[dk] = (out[dk] || []).concat(list);
+        } else {
+          out[k] = (out[k] || []).concat(list);
+        }
+      });
+      return out;
+    }
+
     let isManualClockOverride = false;
 
     const DEFAULT_SCHEDULE = {
@@ -1416,29 +1532,33 @@
     let state = loadState();
 
     function loadState() {
-      const realToday = getRealTodayDay();
+      const realTodayKey = getRealTodayDateKey();
       const realMins = getRealNowMinutes();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.schedule) {
-            parsed.selectedDay = realToday;
+            parsed.selectedDateKey = realTodayKey;
+            parsed.weekOffset = 0;
             parsed.simMinutes = realMins;
+            if (!parsed.calendarMode) parsed.calendarMode = 'rolling';
             if (!Array.isArray(parsed.sales)) parsed.sales = [];
             if (!Array.isArray(parsed.repairs)) parsed.repairs = [];
             if (!Array.isArray(parsed.socialAgenda)) parsed.socialAgenda = [];
             if (!Array.isArray(parsed.socialIdeas)) parsed.socialIdeas = [];
             if (!parsed.completed || typeof parsed.completed !== 'object') parsed.completed = {};
-            if (!parsed.oneOffHolds || typeof parsed.oneOffHolds !== 'object') parsed.oneOffHolds = {};
-            if (!parsed.icsHolds || typeof parsed.icsHolds !== 'object') parsed.icsHolds = {};
+            parsed.oneOffHolds = migrateLegacyDayHoldsToDates(parsed.oneOffHolds);
+            parsed.icsHolds = migrateLegacyDayHoldsToDates(parsed.icsHolds);
             return parsed;
           }
         }
       } catch (e) {}
       return {
         viewMode: 'today',
-        selectedDay: realToday,
+        calendarMode: 'rolling',
+        weekOffset: 0,
+        selectedDateKey: realTodayKey,
         simMinutes: realMins,
         openTopDrawer: null,
         expandedInline: {},
@@ -1500,10 +1620,8 @@
       return (state.repairs || []).filter(function(r) { return !r.done; });
     }
 
-    function isFutureShiftDay(day) {
-      const todayIdx = DAYS.indexOf(getRealTodayDay());
-      const targetIdx = DAYS.indexOf(day);
-      return targetIdx > todayIdx;
+    function isFutureShiftDate(dateKey) {
+      return String(dateKey || '') > getRealTodayDateKey();
     }
 
     function getUnusedIdeas() {
@@ -1576,26 +1694,28 @@
       const dueSales = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
       if (dueSales.length > 0) {
         b.cat = 'open';
-        b.isSmartRepair = false;
         b.isSocialBlock = false;
+        b.isSmartRepair = false;
         b.isFlexClear = false;
         b.title = 'FLEX → Sales Follow-Ups';
-        b.sub = 'Overdue & due-today customer callbacks';
+        b.sub = dueSales.length + ' due follow-up' + (dueSales.length === 1 ? '' : 's') + ' • Tap to view list';
         return;
       }
 
       b.cat = 'open';
-      b.isSmartRepair = false;
       b.isSocialBlock = false;
+      b.isSmartRepair = false;
       b.isFlexClear = true;
-      b.title = 'OPEN: Floor Sales';
-      b.sub = 'All catch-up queues clear • Showroom floor coverage';
+      b.title = 'OPEN: Floor Sales (Catch-Up Clear)';
+      b.sub = 'All catch-up queues clear • Available for floor sales';
     }
 
-    function getEffectiveDayBlocks(day) {
-      const base = JSON.parse(JSON.stringify(state.schedule[day] || []));
-      const manualHolds = state.oneOffHolds[day] || [];
-      const icsHolds = (state.icsHolds && state.icsHolds[day]) ? state.icsHolds[day] : [];
+    function getEffectiveDayBlocks(dateKey) {
+      const dObj = parseDateKey(dateKey);
+      const dayName = JS_DAY_MAP[dObj.getDay()];
+      const base = JSON.parse(JSON.stringify(state.schedule[dayName] || []));
+      const manualHolds = (state.oneOffHolds && state.oneOffHolds[dateKey]) ? state.oneOffHolds[dateKey] : [];
+      const icsHolds = (state.icsHolds && state.icsHolds[dateKey]) ? state.icsHolds[dateKey] : [];
       const holds = manualHolds.concat(icsHolds);
       const activeRepairs = getActiveRepairs();
       const flexEnabled = state.smartBenchFlex !== false;
@@ -1604,7 +1724,7 @@
         if (b.cat === 'flex' || b.isFlexBlock) {
           b.isFlexBlock = true;
           resolveFlexBlock(b);
-        } else if (flexEnabled && b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDay(day)) {
+        } else if (flexEnabled && b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDate(dateKey)) {
           b.cat = 'open';
           b.title = 'OPEN: Floor Sales (Bench Clear)';
           b.sub = 'Repair queue clear • Available for floor sales';
@@ -1615,6 +1735,8 @@
       if (holds.length > 0) {
         holds.forEach(function(hold) {
           const isPendingInvite = hold.rsvpStatus === 'pending';
+          const cat = hold.cat || 'hold';
+          const isActualHold = cat === 'hold' && !isPendingInvite;
           if (!isPendingInvite) {
             const nextPass = [];
             result.forEach(function(blk) {
@@ -1631,17 +1753,34 @@
             });
             result = nextPass;
           }
-          result.push({
+
+          const defaultPrefix = cat === 'hold'
+            ? (isPendingInvite ? 'INVITE: ' : 'HOLD: ')
+            : ((cat === 'open' || cat === 'flex') ? 'OPEN: ' : (cat === 'lunch' ? '' : 'BUSY: '));
+          const displayTitle = /^(BUSY|OPEN|HOLD|INVITE|LUNCH)/i.test(hold.title)
+            ? hold.title
+            : (defaultPrefix + hold.title);
+
+          const addedBlock = {
             id: hold.id,
             start: hold.start,
             end: hold.end,
-            title: (isPendingInvite ? 'INVITE: ' : 'HOLD: ') + hold.title,
-            sub: hold.note || (hold.source === 'ics' ? 'Outlook calendar' : 'Quick Add one-off hold'),
-            cat: 'hold',
-            isHold: !isPendingInvite,
+            title: displayTitle,
+            sub: hold.note || (hold.source === 'ics' ? 'Outlook calendar' : 'Date-specific Quick Add'),
+            cat: cat,
+            isHold: isActualHold,
             isPendingInvite: isPendingInvite,
+            isQuickAdd: hold.source !== 'ics',
             source: hold.source || 'manual'
-          });
+          };
+          if (cat === 'ecom') addedBlock.completable = true;
+          if (cat === 'repair') addedBlock.isSmartRepair = true;
+          if (cat === 'social') addedBlock.isSocialBlock = true;
+          if (cat === 'flex') {
+            addedBlock.isFlexBlock = true;
+            resolveFlexBlock(addedBlock);
+          }
+          result.push(addedBlock);
         });
       }
 
@@ -1667,8 +1806,8 @@
     }
 
     /* ================= COMBINED PROGRESS CALCULATION ================= */
-    function getCombinedProgressForDay(day) {
-      const blocks = getEffectiveDayBlocks(day);
+    function getCombinedProgressForDay(dateKey) {
+      const blocks = getEffectiveDayBlocks(dateKey);
       const items = [];
 
       blocks.forEach(function(b) {
@@ -1834,16 +1973,40 @@
       render();
     }
 
-    function selectDay(day) {
-      state.selectedDay = day;
+    function selectDate(dateKey) {
+      state.selectedDateKey = dateKey;
       state.viewMode = 'today';
       saveState();
       render();
     }
 
+    function setCalendarMode(mode) {
+      state.calendarMode = mode;
+      state.weekOffset = 0;
+      const visible = getVisibleDaysList();
+      if (!visible.some(function(v) { return v.dateKey === state.selectedDateKey; })) {
+        state.selectedDateKey = visible[0].dateKey;
+      }
+      saveState();
+      renderCalendarModeButtons();
+      render();
+      const labels = { rolling: 'Rolling 7-Day', static: 'Mon–Sun Static', stepper: 'Week Stepper' };
+      showToast('Calendar: ' + (labels[mode] || mode));
+    }
+
+    function shiftCalendarWeek(delta) {
+      const next = (state.weekOffset || 0) + delta;
+      state.weekOffset = Math.max(-1, Math.min(2, next));
+      const visible = getVisibleDaysList();
+      state.selectedDateKey = visible[0].dateKey;
+      saveState();
+      render();
+    }
+
     function jumpToNow() {
-      const realToday = getRealTodayDay();
-      state.selectedDay = realToday;
+      const realTodayKey = getRealTodayDateKey();
+      state.weekOffset = 0;
+      state.selectedDateKey = realTodayKey;
       state.viewMode = 'today';
       if (isManualClockOverride) {
         isManualClockOverride = false;
@@ -1923,7 +2086,8 @@
       item.done = !item.done;
       apiPostSync({ action: 'toggleRepair', id: id, done: item.done });
       if (item.done && getActiveRepairs().length === 0) {
-        const hasFlex = (state.schedule[state.selectedDay] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
+        const selDayName = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()];
+        const hasFlex = (state.schedule[selDayName] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
         if (hasFlex) {
           const overdueSoc = getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; });
           const dueSal = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
@@ -1954,7 +2118,8 @@
       item.done = !item.done;
       apiPostSync({ action: 'toggleSocial', id: id, done: item.done });
       if (item.done && getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; }).length === 0) {
-        const hasFlex = (state.schedule[state.selectedDay] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
+        const selDayName = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()];
+        const hasFlex = (state.schedule[selDayName] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
         if (hasFlex && getActiveRepairs().length === 0) {
           const dueSal = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
           if (dueSal.length > 0) showToast('✓ Social clear → Flex switched to Sales');
@@ -2027,7 +2192,28 @@
     }
 
     function openQuickAddModal() {
+      const dObj = parseDateKey(state.selectedDateKey);
+      const labelEl = document.getElementById('qaTargetDateLabel');
+      if (labelEl) {
+        labelEl.textContent = JS_DAY_MAP[dObj.getDay()] + ' ' + formatShortMD(dObj);
+      }
+      const catEl = document.getElementById('qaCat');
+      if (catEl) catEl.value = 'hold';
       document.getElementById('quickAddModal').classList.add('open');
+    }
+
+    function onQuickAddCatChange() {
+      const cat = document.getElementById('qaCat').value;
+      const titleEl = document.getElementById('qaTitle');
+      const placeholders = {
+        hold: 'e.g., Rep meeting / Lesson room check',
+        social: 'e.g., Social Media / Video Shoot',
+        repair: 'e.g., Extra Bench Session',
+        open: 'e.g., Floor Sales Coverage',
+        ecom: 'e.g., Reverb Listing Batch',
+        lunch: 'e.g., Extended Lunch / Errand'
+      };
+      titleEl.placeholder = placeholders[cat] || 'Enter block title';
     }
 
     function closeQuickAddModal() {
@@ -2040,7 +2226,16 @@
     }
 
     function submitQuickAdd() {
-      const title = document.getElementById('qaTitle').value.trim();
+      const cat = document.getElementById('qaCat').value || 'hold';
+      const defaultTitles = {
+        hold: '',
+        social: 'BUSY: Social Media',
+        repair: 'BUSY: Repair Bench',
+        open: 'OPEN: Floor Sales',
+        ecom: 'BUSY: Reverb & Shopify',
+        lunch: 'LUNCH BREAK'
+      };
+      const title = document.getElementById('qaTitle').value.trim() || defaultTitles[cat];
       if (!title) {
         showToast('Enter a block title');
         return;
@@ -2052,13 +2247,14 @@
         return;
       }
       const note = document.getElementById('qaNote').value.trim();
-      const day = state.selectedDay;
-      if (!state.oneOffHolds[day]) state.oneOffHolds[day] = [];
-      state.oneOffHolds[day].push({
+      const dateKey = state.selectedDateKey;
+      if (!state.oneOffHolds[dateKey]) state.oneOffHolds[dateKey] = [];
+      state.oneOffHolds[dateKey].push({
         id: 'hold-' + Date.now(),
         start: start,
         end: end,
         title: title,
+        cat: cat,
         note: note
       });
       document.getElementById('qaTitle').value = '';
@@ -2067,16 +2263,16 @@
       apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
       saveState();
       render();
-      showToast('Quick Add saved');
+      showToast('Saved to ' + formatShortMD(parseDateKey(dateKey)));
     }
 
-    function removeOneOffHold(day, holdId) {
-      if (!state.oneOffHolds[day]) return;
-      state.oneOffHolds[day] = state.oneOffHolds[day].filter(function(h) { return h.id !== holdId; });
+    function removeOneOffHold(dateKey, holdId) {
+      if (!state.oneOffHolds[dateKey]) return;
+      state.oneOffHolds[dateKey] = state.oneOffHolds[dateKey].filter(function(h) { return h.id !== holdId; });
       apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
       saveState();
       render();
-      showToast('Quick Add removed');
+      showToast('Block removed');
     }
 
     /* ================= ROUTINE & SYNC MODAL ================= */
@@ -2092,7 +2288,7 @@
     }
 
     function openRoutineModal() {
-      routineEditorDay = state.selectedDay || getRealTodayDay();
+      routineEditorDay = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()] || getRealTodayDay();
       isRoutineEditorOpen = false;
       const body = document.getElementById('routineEditorBody');
       const chev = document.getElementById('routineEditorChevron');
@@ -2111,10 +2307,21 @@
         flexBtn.style.color = isOn ? '#34d399' : 'var(--text-secondary)';
         flexBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
       }
+      renderCalendarModeButtons();
       renderDiscordModeButtons();
       renderPushSettingsControls();
       renderRoutineEditor();
       document.getElementById('routineModal').classList.add('open');
+    }
+
+    function renderCalendarModeButtons() {
+      const mode = state.calendarMode || 'rolling';
+      const bRoll = document.getElementById('calModeRolling');
+      const bStat = document.getElementById('calModeStatic');
+      const bStep = document.getElementById('calModeStepper');
+      if (bRoll) bRoll.classList.toggle('active', mode === 'rolling');
+      if (bStat) bStat.classList.toggle('active', mode === 'static');
+      if (bStep) bStep.classList.toggle('active', mode === 'stepper');
     }
 
     function renderDiscordModeButtons() {
@@ -2530,12 +2737,12 @@
           if (Array.isArray(data.sales)) state.sales = data.sales;
           if (Array.isArray(data.repairs)) state.repairs = data.repairs;
           if (Array.isArray(data.socialAgenda)) state.socialAgenda = data.socialAgenda;
-          if (Array.isArray(data.socialIdeas)) state.socialIdeas = data.socialIdeas;
-          if (data.completed && typeof data.completed === 'object') {
-            state.completed = Object.assign({}, state.completed, data.completed);
+          if (data.oneOffHolds && typeof data.oneOffHolds === 'object') {
+            state.oneOffHolds = migrateLegacyDayHoldsToDates(data.oneOffHolds);
           }
-          if (data.oneOffHolds && typeof data.oneOffHolds === 'object') state.oneOffHolds = data.oneOffHolds;
-          if (data.icsHolds && typeof data.icsHolds === 'object') state.icsHolds = data.icsHolds;
+          if (data.icsHolds && typeof data.icsHolds === 'object') {
+            state.icsHolds = migrateLegacyDayHoldsToDates(data.icsHolds);
+          }
           if (data.schedule && typeof data.schedule === 'object') {
             state.schedule = data.schedule;
           } else {
@@ -2579,8 +2786,11 @@
 
     /* ================= RENDERING ================= */
     function render() {
-      const day = state.selectedDay;
-      document.getElementById('headerDateText').textContent = DAY_DATES[day] || '';
+      const dObj = parseDateKey(state.selectedDateKey);
+      const headerDateEl = document.getElementById('headerDateText');
+      headerDateEl.textContent = formatShortMD(dObj);
+      const offset = (state.calendarMode === 'stepper' && typeof state.weekOffset === 'number') ? state.weekOffset : 0;
+      headerDateEl.style.color = offset > 0 ? '#d8b4fe' : (offset < 0 ? 'var(--text-muted)' : 'var(--text-secondary)');
 
       document.getElementById('btnTodayView').classList.toggle('active', state.viewMode === 'today');
       document.getElementById('btnGridView').classList.toggle('active', state.viewMode === 'grid');
@@ -2599,7 +2809,8 @@
       const activeSales = getActiveSales();
       const activeRepairs = getActiveRepairs();
       const openAgenda = getOpenSocialAgenda();
-      const prog = getCombinedProgressForDay(state.selectedDay);
+      const prog = getCombinedProgressForDay(state.selectedDateKey);
+      const visibleDays = getVisibleDaysList();
 
       const pillBar = document.getElementById('statusPillBar');
       pillBar.innerHTML =
@@ -2620,19 +2831,37 @@
           '<span>Social: ' + openAgenda.length + '</span>' +
         '</button>';
 
-      const realToday = getRealTodayDay();
       const dayStrip = document.getElementById('dayStrip');
-      dayStrip.innerHTML = DAYS.map(function(day) {
-        const isOff = (state.schedule[day] || []).length === 0;
-        const subText = day === realToday ? 'Today' : (isOff ? 'OFF' : 'Shift');
-        const activeClass = (state.viewMode === 'today' && state.selectedDay === day) ? ' active' : '';
+      const isStepper = state.calendarMode === 'stepper';
+      dayStrip.classList.toggle('has-stepper', isStepper);
+
+      const offset = state.weekOffset || 0;
+      const prevCapHtml = isStepper
+        ? '<button type="button" class="strip-nav-btn" aria-label="Previous week" ' + (offset <= -1 ? 'disabled' : '') + ' onclick="shiftCalendarWeek(-1)">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
+          '</button>'
+        : '';
+      const nextCapHtml = isStepper
+        ? '<button type="button" class="strip-nav-btn" aria-label="Next week" ' + (offset >= 2 ? 'disabled' : '') + ' onclick="shiftCalendarWeek(1)">' +
+            '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>' +
+          '</button>'
+        : '';
+
+      const daysHtml = visibleDays.map(function(d) {
+        const isOff = (state.schedule[d.dayName] || []).length === 0;
+        const hasOverrides = ((state.oneOffHolds && state.oneOffHolds[d.dateKey]) || []).length > 0 ||
+                             ((state.icsHolds && state.icsHolds[d.dateKey]) || []).length > 0;
+        const subText = d.isToday ? 'Today' : (isOff ? 'OFF' : d.shortDate);
+        const activeClass = (state.viewMode === 'today' && state.selectedDateKey === d.dateKey) ? ' active' : '';
         return (
-          '<button type="button" class="day-tab' + activeClass + '" onclick="selectDay(\'' + day + '\')">' +
-            '<span class="d-name">' + day + '</span>' +
+          '<button type="button" class="day-tab' + activeClass + (hasOverrides ? ' has-event-dot' : '') + '" onclick="selectDate(\'' + d.dateKey + '\')">' +
+            '<span class="d-name">' + d.dayName + '</span>' +
             '<span class="d-sub">' + subText + '</span>' +
           '</button>'
         );
       }).join('');
+
+      dayStrip.innerHTML = prevCapHtml + daysHtml + nextCapHtml;
     }
 
     function renderTopDrawer() {
@@ -2643,9 +2872,10 @@
       }
 
       if (state.openTopDrawer === 'done') {
-        const prog = getCombinedProgressForDay(state.selectedDay);
+        const prog = getCombinedProgressForDay(state.selectedDateKey);
+        const selDayLabel = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()];
         const rowsHtml = prog.items.length === 0
-          ? '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">No scheduled action items for ' + state.selectedDay + '.</div>'
+          ? '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">No scheduled action items for ' + selDayLabel + '.</div>'
           : prog.items.map(function(item) {
               if (item.type === 'sales') {
                 return renderSalesChecklistRow(
@@ -2688,7 +2918,7 @@
         host.innerHTML =
           '<div class="top-drawer">' +
             '<div class="drawer-header">' +
-              '<div class="drawer-title">' + ICONS.circleCheck + '<span>' + state.selectedDay + ' Combined Checklist (' + prog.doneCount + '/' + prog.totalCount + ')</span></div>' +
+              '<div class="drawer-title">' + ICONS.circleCheck + '<span>' + selDayLabel + ' Combined Checklist (' + prog.doneCount + '/' + prog.totalCount + ')</span></div>' +
               '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'done\')">Close</button>' +
             '</div>' +
             '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
@@ -2793,9 +3023,11 @@
 
     function renderTodayView() {
       const host = document.getElementById('mainViewHost');
-      const day = state.selectedDay;
-      const blocks = getEffectiveDayBlocks(day);
-      const isViewingToday = (day === getRealTodayDay());
+      const dateKey = state.selectedDateKey;
+      const dObj = parseDateKey(dateKey);
+      const dayName = JS_DAY_MAP[dObj.getDay()];
+      const blocks = getEffectiveDayBlocks(dateKey);
+      const isViewingToday = (dateKey === getRealTodayDateKey());
       const jumpBtnHtml = (!isViewingToday || isManualClockOverride)
         ? '<button type="button" class="jump-now-btn" onclick="jumpToNow()"><span class="live-dot"></span><span>Now</span></button>'
         : '';
@@ -2813,8 +3045,8 @@
             '<div style="display:inline-flex; padding:12px; border-radius:999px; background:rgba(148,163,184,0.1); color:var(--text-secondary); margin-bottom:10px;">' +
               '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>' +
             '</div>' +
-            '<div style="font-size:16px; font-weight:700; color:#e2e8f0; margin-bottom:4px;">' + day + ' — Off the Clock</div>' +
-            '<div style="font-size:13px; color:var(--text-secondary);">No store shift blocks scheduled.</div>' +
+            '<div style="font-size:16px; font-weight:700; color:#e2e8f0; margin-bottom:4px;">' + dayName + ' ' + formatShortMD(dObj) + ' — Off the Clock</div>' +
+            '<div style="font-size:13px; color:var(--text-secondary);">No store shift blocks scheduled. Tap + Quick Add to add a block.</div>' +
           '</div>';
         return;
       }
@@ -2964,10 +3196,10 @@
             '<div class="card-footer-row">' +
               '<span class="check-tag" style="border:1px solid var(--border-strong); color:#fda4af;">Outlook</span>' +
             '</div>';
-        } else if (b.isHold) {
+        } else if (b.isQuickAdd || b.isHold) {
           footerHtml =
             '<div class="card-footer-row">' +
-              '<button type="button" class="drawer-close" onclick="event.stopPropagation(); removeOneOffHold(\'' + day + '\', \'' + b.id + '\')">Remove Hold</button>' +
+              '<button type="button" class="drawer-close" onclick="event.stopPropagation(); removeOneOffHold(\'' + dateKey + '\', \'' + b.id + '\')">Remove Block</button>' +
             '</div>';
         }
 
@@ -3009,17 +3241,16 @@
       const host = document.getElementById('mainViewHost');
       const activeSales = getActiveSales();
       const activeRepairs = getActiveRepairs();
-      const realToday = getRealTodayDay();
+      const visibleDays = getVisibleDaysList();
       const GRID_START = 540;  // 9:00 AM
       const GRID_END = 1080;   // 6:00 PM
       const TOTAL_SPAN = GRID_END - GRID_START;
 
-      const headerDaysHtml = DAYS.map(function(day) {
-        const isToday = day === realToday;
+      const headerDaysHtml = visibleDays.map(function(d) {
         return (
-          '<div class="week-day-head' + (isToday ? ' is-today' : '') + '" onclick="selectDay(\'' + day + '\')">' +
-            '<div class="wd-name">' + day + '</div>' +
-            '<div class="wd-date">' + DAY_DATES[day] + '</div>' +
+          '<div class="week-day-head' + (d.isToday ? ' is-today' : '') + '" onclick="selectDate(\'' + d.dateKey + '\')">' +
+            '<div class="wd-name">' + d.dayName + '</div>' +
+            '<div class="wd-date">' + d.shortDate + '</div>' +
           '</div>'
         );
       }).join('');
@@ -3036,13 +3267,12 @@
         }
       }
 
-      const lanesHtml = DAYS.map(function(day) {
-        const blocks = getEffectiveDayBlocks(day);
-        const isToday = day === realToday;
+      const lanesHtml = visibleDays.map(function(d) {
+        const blocks = getEffectiveDayBlocks(d.dateKey);
 
         if (blocks.length === 0) {
           return (
-            '<div class="week-day-lane' + (isToday ? ' is-today' : '') + '" onclick="selectDay(\'' + day + '\')">' +
+            '<div class="week-day-lane' + (d.isToday ? ' is-today' : '') + '" onclick="selectDate(\'' + d.dateKey + '\')">' +
               gridLinesHtml +
               '<div class="week-off-pill">OFF</div>' +
             '</div>'
@@ -3136,16 +3366,17 @@
         }).join('');
 
         return (
-          '<div class="week-day-lane' + (isToday ? ' is-today' : '') + '" onclick="selectDay(\'' + day + '\')">' +
+          '<div class="week-day-lane' + (d.isToday ? ' is-today' : '') + '" onclick="selectDate(\'' + d.dateKey + '\')">' +
             gridLinesHtml +
             slotsHtml +
           '</div>'
         );
       }).join('');
 
+      const spanTitle = visibleDays[0].shortDate + ' – ' + visibleDays[6].shortDate;
       host.innerHTML =
         '<div class="summary-bar">' +
-          '<span class="open-summary-pill">Default Schedule</span>' +
+          '<span class="open-summary-pill">' + spanTitle + '</span>' +
           '<div style="display:flex; align-items:center; gap:6px;">' +
             '<button type="button" class="jump-now-btn" onclick="jumpToNow()"><span class="live-dot"></span><span>Now</span></button>' +
             '<button type="button" class="quick-add-btn" onclick="openQuickAddModal()">+ Quick Add</button>' +
