@@ -2032,6 +2032,7 @@
           setPushStatusNote('Apps Script error: ' + (resp.error || 'Unknown error'));
           return;
         }
+        localStorage.setItem('workhub_last_push_endpoint', sub.toJSON().endpoint);
         state.hasPushSub = true;
         saveState();
         renderPushSettingsControls();
@@ -2039,6 +2040,61 @@
         showToast('Device linked for Native Push');
       } catch (err) {
         setPushStatusNote('Error: ' + err.message);
+      }
+    }
+
+    async function disableNativePushOnDevice() {
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) await sub.unsubscribe();
+        }
+        await apiPostSync({ action: 'savePushSubscription', subscription: null });
+        localStorage.removeItem('workhub_last_push_endpoint');
+        state.hasPushSub = false;
+        saveState();
+        renderPushSettingsControls();
+        setPushStatusNote('Device push subscription removed.');
+      } catch (err) {
+        setPushStatusNote('Error unlinking: ' + err.message);
+      }
+    }
+
+    async function autoHealPushSubscription() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (Notification.permission !== 'granted') return;
+
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+
+        if (!sub && state.vapidPublicKey && state.vapidPublicKey.trim().length >= 20) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey.trim())
+          });
+        }
+
+        if (!sub) return;
+
+        const currentJson = sub.toJSON();
+        const lastSyncedEndpoint = localStorage.getItem('workhub_last_push_endpoint') || '';
+
+        if (!state.hasPushSub || currentJson.endpoint !== lastSyncedEndpoint) {
+          const resp = await apiPostSync({
+            action: 'savePushSubscription',
+            subscription: currentJson
+          });
+          if (resp && resp.ok !== false) {
+            localStorage.setItem('workhub_last_push_endpoint', currentJson.endpoint);
+            state.hasPushSub = true;
+            saveState();
+            renderPushSettingsControls();
+          }
+        }
+      } catch (e) {
+        // Silent fail; manual re-link remains available in Settings
       }
     }
 
@@ -2302,6 +2358,7 @@
             state.hasPushSub = data.hasPushSub;
           }
           renderPushSettingsControls();
+          autoHealPushSubscription();
           lastSyncTimeStr = minsToTimeStr(getRealNowMinutes());
           const note = document.getElementById('syncStatusNote');
           if (note) note.textContent = 'Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks';
@@ -2742,13 +2799,61 @@
           );
         }
 
-        const slotsHtml = blocks.map(function(b) {
-          const clampedStart = Math.max(GRID_START, b.start);
-          const clampedEnd = Math.min(GRID_END, b.end);
-          if (clampedEnd <= clampedStart) return '';
+        // Compute side-by-side layout columns for overlapping blocks (e.g., HOLD over uncarved E-Com)
+        const visibleBlocks = blocks
+          .map(function(b) {
+            const clampedStart = Math.max(GRID_START, b.start);
+            const clampedEnd = Math.min(GRID_END, b.end);
+            return clampedEnd > clampedStart
+              ? Object.assign({}, b, { _cStart: clampedStart, _cEnd: clampedEnd, _col: 0, _totalCols: 1 })
+              : null;
+          })
+          .filter(Boolean)
+          .sort(function(a, b) {
+            return a._cStart - b._cStart || a._cEnd - b._cEnd;
+          });
 
-          const topPct = ((clampedStart - GRID_START) / TOTAL_SPAN) * 100;
-          const heightPct = ((clampedEnd - clampedStart) / TOTAL_SPAN) * 100;
+        // Group mutually overlapping blocks into clusters and assign columns
+        let cluster = [];
+        let clusterMaxEnd = -1;
+        function finalizeCluster(grp) {
+          if (grp.length <= 1) return;
+          const colEnds = [];
+          grp.forEach(function(item) {
+            let placed = false;
+            for (let c = 0; c < colEnds.length; c++) {
+              if (colEnds[c] <= item._cStart) {
+                item._col = c;
+                colEnds[c] = item._cEnd;
+                placed = true;
+                break;
+              }
+            }
+            if (!placed) {
+              item._col = colEnds.length;
+              colEnds.push(item._cEnd);
+            }
+          });
+          grp.forEach(function(item) {
+            item._totalCols = colEnds.length;
+          });
+        }
+
+        visibleBlocks.forEach(function(item) {
+          if (cluster.length === 0 || item._cStart < clusterMaxEnd) {
+            cluster.push(item);
+            if (item._cEnd > clusterMaxEnd) clusterMaxEnd = item._cEnd;
+          } else {
+            finalizeCluster(cluster);
+            cluster = [item];
+            clusterMaxEnd = item._cEnd;
+          }
+        });
+        finalizeCluster(cluster);
+
+        const slotsHtml = visibleBlocks.map(function(b) {
+          const topPct = ((b._cStart - GRID_START) / TOTAL_SPAN) * 100;
+          const heightPct = ((b._cEnd - b._cStart) / TOTAL_SPAN) * 100;
 
           let shortLabel = b.title.replace(/^(BUSY|OPEN|HOLD):\s*/i, '');
           if (b.cat === 'open') {
@@ -2765,8 +2870,15 @@
             shortLabel = 'Reverb';
           }
 
+          let horizStyle = 'left:3px; right:3px;';
+          if (b._totalCols > 1) {
+            const widthPct = 100 / b._totalCols;
+            const leftPct = b._col * widthPct;
+            horizStyle = 'left:calc(' + leftPct + '% + 2px); width:calc(' + widthPct + '% - 4px); right:auto;';
+          }
+
           return (
-            '<div class="week-slot cat-' + b.cat + '" style="top:calc(' + topPct + '% + 1px); height:calc(' + heightPct + '% - 2px);">' +
+            '<div class="week-slot cat-' + b.cat + '" style="top:calc(' + topPct + '% + 1px); height:calc(' + heightPct + '% - 2px); ' + horizStyle + '">' +
               '<span class="week-slot-label">' + escapeHtml(shortLabel) + '</span>' +
             '</div>'
           );
