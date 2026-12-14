@@ -2144,19 +2144,21 @@
       const el = document.getElementById(inputId);
       if (!el || !el.value.trim()) return;
       const text = el.value.trim();
+      const target = getNextSocialBlockTarget();
       state.socialAgenda.unshift({
         id: 'soc-' + Date.now(),
         text: text,
-        due: 'Due Today',
-        isDueTodayOrPast: true,
+        due: target.dueLabel,
+        dueDate: target.dateKey,
+        isDueTodayOrPast: target.isToday,
         isOverdue: false,
         done: false
       });
       el.value = '';
       saveState();
       render();
-      showToast('Added to Social Agenda');
-      apiPostSync({ action: 'addSocial', title: text, isAgenda: true, dueIso: new Date().toISOString() }).then(function() {
+      showToast('Added to Social Agenda (' + target.dueLabel + ')');
+      apiPostSync({ action: 'addSocial', title: text, isAgenda: true, dueIso: target.dueIso }).then(function() {
         apiGetSync(false);
       });
     }
@@ -2172,31 +2174,62 @@
         used: false
       });
       el.value = '';
-      isIdeaVaultExpanded = true;
       saveState();
       render();
-      showToast('Saved to Idea Vault');
+      showToast('Added to Idea Vault');
       apiPostSync({ action: 'addSocial', title: text, isAgenda: false }).then(function() {
         apiGetSync(false);
       });
+    }
+
+    function getNextSocialBlockTarget() {
+      const now = new Date();
+      const nowMins = getRealNowMinutes();
+      for (let offset = 0; offset < 14; offset++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+        const dk = formatDateKey(d);
+        const blocks = getEffectiveDayBlocks(dk);
+        const hasUpcomingSocial = blocks.some(function(b) {
+          const isSocial = b.cat === 'social' || !!b.isSocialBlock;
+          if (!isSocial) return false;
+          return offset > 0 || b.end > nowMins;
+        });
+        if (hasUpcomingSocial) {
+          return {
+            dateKey: dk,
+            dueIso: new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0)).toISOString(),
+            dueLabel: offset === 0 ? 'Due Today' : ('Due ' + JS_DAY_MAP[d.getDay()] + ' ' + formatShortMD(d)),
+            isToday: offset === 0
+          };
+        }
+      }
+      const todayKey = formatDateKey(now);
+      return {
+        dateKey: todayKey,
+        dueIso: new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0)).toISOString(),
+        dueLabel: 'Due Today',
+        isToday: true
+      };
     }
 
     function promoteIdeaToAgenda(id) {
       const idx = (state.socialIdeas || []).findIndex(function(i) { return i.id === id; });
       if (idx === -1) return;
       const idea = state.socialIdeas.splice(idx, 1)[0];
+      const target = getNextSocialBlockTarget();
       state.socialAgenda.unshift({
         id: idea.id,
         text: idea.text,
-        due: 'Due Today',
-        isDueTodayOrPast: true,
+        due: target.dueLabel,
+        dueDate: target.dateKey,
+        isDueTodayOrPast: target.isToday,
         isOverdue: false,
         done: false
       });
       saveState();
       render();
-      showToast('Promoted to Social Agenda');
-      apiPostSync({ action: 'promoteSocialIdea', id: id, dueIso: new Date().toISOString() }).then(function() {
+      showToast('Promoted to Social Agenda (' + target.dueLabel + ')');
+      apiPostSync({ action: 'promoteSocialIdea', id: id, dueIso: target.dueIso }).then(function() {
         apiGetSync(false);
       });
     }
