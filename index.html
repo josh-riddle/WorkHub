@@ -2367,8 +2367,7 @@
         });
 
         (state.repairs || []).forEach(function(r) {
-          // Unchecked bench work orders (and any repairs due on or before this day) carry forward
-          if (!matchesSelectedDate(r.dueDate, r.isDueTodayOrPast, !!r.done, true)) return;
+          if (!matchesSelectedDate(r.dueDate, r.isDueTodayOrPast, !!r.done, false)) return;
           if (r.done) doneCount++;
           items.push({
             type: 'repair',
