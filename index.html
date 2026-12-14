@@ -1773,6 +1773,7 @@
           if (!base.selectedDateKey || base.selectedDateKey < todayKey) {
             base.selectedDateKey = todayKey;
           }
+          base.openTopDrawer = null;
           base.oneOffHolds = migrateLegacyDayHoldsToDates(base.oneOffHolds);
           base.icsHolds = migrateLegacyDayHoldsToDates(base.icsHolds);
         }
@@ -1782,7 +1783,8 @@
 
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const persisted = Object.assign({}, state, { openTopDrawer: null });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
       } catch (e) {}
     }
 
