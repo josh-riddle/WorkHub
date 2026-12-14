@@ -200,6 +200,17 @@
       color: #e2e8f0;
     }
 
+    .header-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .fullscreen-btn {
+      display: none;
+    }
+
     /* Row 2: Status Pills */
     .header-row-2 {
       display: flex;
@@ -1183,6 +1194,10 @@
         border: 1px solid var(--border-subtle);
       }
 
+      .fullscreen-btn {
+        display: inline-flex;
+      }
+
       /* Hide phone-only status pills & popover drawers since live queues stay open on the right */
       .header-row-2,
       .top-drawer-host {
@@ -1317,9 +1332,15 @@
           </button>
         </div>
 
-        <button type="button" class="header-gear-btn" onclick="openRoutineModal()" aria-label="Sync & Routine Settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+        <div class="header-actions-group">
+          <button type="button" class="header-gear-btn fullscreen-btn" onclick="toggleFullscreenMode()" aria-label="Toggle Fullscreen" title="Toggle Fullscreen (ChromeOS / Tablet)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+
+          <button type="button" class="header-gear-btn" onclick="openRoutineModal()" aria-label="Sync & Routine Settings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
       </div>
 
       <!-- Status Pills -->
@@ -1634,6 +1655,8 @@
     }
 
     let isManualClockOverride = false;
+    let isIdeaVaultExpanded = false;
+    let routineEditorDay = 'Mon';
 
     const DEFAULT_SCHEDULE = {
       Mon: [
@@ -1684,58 +1707,51 @@
       Sun: []
     };
 
-    const DEFAULT_SALES = [];
-    const DEFAULT_REPAIRS = [];
-    const DEFAULT_SOCIAL_AGENDA = [];
-    const DEFAULT_SOCIAL_IDEAS = [];
-
-    let state = loadState();
-
     function loadState() {
-      const realTodayKey = getRealTodayDateKey();
-      const realMins = getRealNowMinutes();
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.schedule) {
-            parsed.selectedDateKey = realTodayKey;
-            parsed.weekOffset = 0;
-            parsed.simMinutes = realMins;
-            if (!parsed.calendarMode) parsed.calendarMode = 'rolling';
-            if (!Array.isArray(parsed.sales)) parsed.sales = [];
-            if (!Array.isArray(parsed.repairs)) parsed.repairs = [];
-            if (!Array.isArray(parsed.socialAgenda)) parsed.socialAgenda = [];
-            if (!Array.isArray(parsed.socialIdeas)) parsed.socialIdeas = [];
-            if (!parsed.completed || typeof parsed.completed !== 'object') parsed.completed = {};
-            parsed.oneOffHolds = migrateLegacyDayHoldsToDates(parsed.oneOffHolds);
-            parsed.icsHolds = migrateLegacyDayHoldsToDates(parsed.icsHolds);
-            return parsed;
-          }
-        }
-      } catch (e) {}
-      return {
+      const todayKey = getRealTodayDateKey();
+      const base = {
         viewMode: 'today',
         calendarMode: 'rolling',
         weekOffset: 0,
-        selectedDateKey: realTodayKey,
-        simMinutes: realMins,
+        selectedDateKey: todayKey,
+        simMinutes: getRealNowMinutes(),
         openTopDrawer: null,
         expandedInline: {},
+        expandedNotes: {},
+        completedDate: todayKey,
         completed: {},
-        oneOffHolds: {},
-        icsHolds: {},
         smartBenchFlex: true,
         discordMode: 'all',
         pushMode: 'all',
         vapidPublicKey: '',
         hasPushSub: false,
+        pushDeviceCount: 0,
         schedule: JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
-        sales: JSON.parse(JSON.stringify(DEFAULT_SALES)),
-        repairs: JSON.parse(JSON.stringify(DEFAULT_REPAIRS)),
-        socialAgenda: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_AGENDA)),
-        socialIdeas: JSON.parse(JSON.stringify(DEFAULT_SOCIAL_IDEAS))
+        oneOffHolds: {},
+        icsHolds: {},
+        sales: [],
+        repairs: [],
+        socialAgenda: [],
+        socialIdeas: []
       };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          Object.assign(base, parsed);
+          if (base.completedDate !== todayKey) {
+            base.completedDate = todayKey;
+            base.completed = {};
+          }
+          base.simMinutes = getRealNowMinutes();
+          if (!base.selectedDateKey || base.selectedDateKey < todayKey) {
+            base.selectedDateKey = todayKey;
+          }
+          base.oneOffHolds = migrateLegacyDayHoldsToDates(base.oneOffHolds);
+          base.icsHolds = migrateLegacyDayHoldsToDates(base.icsHolds);
+        }
+      } catch (e) {}
+      return base;
     }
 
     function saveState() {
@@ -1744,17 +1760,19 @@
       } catch (e) {}
     }
 
+    let state = loadState();
+
     function showToast(msg) {
       const el = document.getElementById('toastEl');
+      if (!el) return;
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(function() {
         el.classList.remove('show');
-      }, 2200);
+      }, 2000);
     }
 
-    /* ================= TIME & BLOCK HELPERS ================= */
     function minsToTimeStr(mins) {
       let h = Math.floor(mins / 60);
       const m = mins % 60;
@@ -1768,365 +1786,14 @@
       if (mins < 60) return mins + 'm';
       const h = Math.floor(mins / 60);
       const m = mins % 60;
-      if (m === 0) return h === 1 ? '1 hr' : h + ' hrs';
-      return h + 'h ' + m + 'm';
+      return m === 0 ? (h === 1 ? '1 hr' : h + ' hrs') : (h + 'h ' + m + 'm');
     }
 
-    function getActiveSales() {
-      return (state.sales || []).filter(function(s) { return !s.done; });
+    function parseTimeInput(val) {
+      const parts = String(val || '09:00').split(':').map(Number);
+      return (parts[0] || 0) * 60 + (parts[1] || 0);
     }
 
-    function getActiveRepairs() {
-      return (state.repairs || []).filter(function(r) { return !r.done; });
-    }
-
-    function isFutureShiftDate(dateKey) {
-      return String(dateKey || '') > getRealTodayDateKey();
-    }
-
-    function getUnusedIdeas() {
-      return (state.socialIdeas || []).filter(function(i) { return !i.used; });
-    }
-
-    function getOpenSocialAgenda() {
-      return (state.socialAgenda || []).filter(function(a) { return !a.done; });
-    }
-
-    function getNextSocialBlockDueInfo() {
-      const now = new Date();
-      const nowMins = getRealNowMinutes();
-
-      for (let offset = 0; offset < 7; offset++) {
-        const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-        const dayName = JS_DAY_MAP[targetDate.getDay()];
-        const dayBlocks = (state.schedule && state.schedule[dayName]) ? state.schedule[dayName] : [];
-        const socialBlocks = dayBlocks
-          .filter(function(b) { return b.cat === 'social' || b.isSocialBlock; })
-          .sort(function(a, b) { return a.start - b.start; });
-
-        if (socialBlocks.length > 0) {
-          if (offset === 0 && socialBlocks[socialBlocks.length - 1].end <= nowMins) {
-            continue;
-          }
-          const dueIso = new Date(Date.UTC(
-            targetDate.getFullYear(),
-            targetDate.getMonth(),
-            targetDate.getDate(),
-            12, 0, 0
-          )).toISOString();
-          const dueLabel = offset === 0
-            ? 'Due Today'
-            : ('Due ' + dayName + ' ' + (targetDate.getMonth() + 1) + '/' + targetDate.getDate());
-          return { dueIso: dueIso, dueLabel: dueLabel, isToday: offset === 0 };
-        }
-      }
-
-      const fallbackIso = new Date(Date.UTC(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        12, 0, 0
-      )).toISOString();
-      return { dueIso: fallbackIso, dueLabel: 'Due Today', isToday: true };
-    }
-
-    function resolveFlexBlock(b) {
-      const activeRepairs = getActiveRepairs();
-      if (activeRepairs.length > 0) {
-        b.cat = 'repair';
-        b.isSmartRepair = true;
-        b.isSocialBlock = false;
-        b.isFlexClear = false;
-        b.flexLabel = 'FLEX → Repair Bench';
-        return;
-      }
-
-      const overdueSocial = getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; });
-      if (overdueSocial.length > 0) {
-        b.cat = 'social';
-        b.isSocialBlock = true;
-        b.isSmartRepair = false;
-        b.isFlexClear = false;
-        b.flexLabel = 'FLEX → Social Catch-Up';
-        return;
-      }
-
-      const dueSales = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
-      if (dueSales.length > 0) {
-        b.cat = 'open';
-        b.isSocialBlock = false;
-        b.isSmartRepair = false;
-        b.isFlexClear = false;
-        b.title = 'FLEX → Sales Follow-Ups';
-        b.sub = dueSales.length + ' due follow-up' + (dueSales.length === 1 ? '' : 's') + ' • Tap to view list';
-        return;
-      }
-
-      b.cat = 'open';
-      b.isSocialBlock = false;
-      b.isSmartRepair = false;
-      b.isFlexClear = true;
-      b.title = 'OPEN: Floor Sales (Catch-Up Clear)';
-      b.sub = 'All catch-up queues clear • Available for floor sales';
-    }
-
-    function getEffectiveDayBlocks(dateKey) {
-      const dObj = parseDateKey(dateKey);
-      const dayName = JS_DAY_MAP[dObj.getDay()];
-      const base = JSON.parse(JSON.stringify(state.schedule[dayName] || []));
-      const manualHolds = (state.oneOffHolds && state.oneOffHolds[dateKey]) ? state.oneOffHolds[dateKey] : [];
-      const icsHolds = (state.icsHolds && state.icsHolds[dateKey]) ? state.icsHolds[dateKey] : [];
-      const holds = manualHolds.concat(icsHolds);
-      const activeRepairs = getActiveRepairs();
-      const flexEnabled = state.smartBenchFlex !== false;
-
-      base.forEach(function(b) {
-        if (b.cat === 'flex' || b.isFlexBlock) {
-          b.isFlexBlock = true;
-          resolveFlexBlock(b);
-        } else if (flexEnabled && b.isSmartRepair && activeRepairs.length === 0 && isFutureShiftDate(dateKey)) {
-          b.cat = 'open';
-          b.title = 'OPEN: Floor Sales (Bench Clear)';
-          b.sub = 'Repair queue clear • Available for floor sales';
-        }
-      });
-
-      let result = base;
-      if (holds.length > 0) {
-        holds.forEach(function(hold) {
-          const isPendingInvite = hold.rsvpStatus === 'pending';
-          const cat = hold.cat || 'hold';
-          const isActualHold = cat === 'hold' && !isPendingInvite;
-          if (!isPendingInvite) {
-            const nextPass = [];
-            result.forEach(function(blk) {
-              if (blk.cat === 'ecom' || hold.end <= blk.start || hold.start >= blk.end) {
-                nextPass.push(blk);
-                return;
-              }
-              if (hold.start > blk.start) {
-                nextPass.push(Object.assign({}, blk, { id: blk.id + '-a', end: hold.start }));
-              }
-              if (hold.end < blk.end) {
-                nextPass.push(Object.assign({}, blk, { id: blk.id + '-b', start: hold.end }));
-              }
-            });
-            result = nextPass;
-          }
-
-          const defaultPrefix = cat === 'hold'
-            ? (isPendingInvite ? 'INVITE: ' : 'HOLD: ')
-            : ((cat === 'open' || cat === 'flex') ? 'OPEN: ' : (cat === 'lunch' ? '' : 'BUSY: '));
-          const displayTitle = /^(BUSY|OPEN|HOLD|INVITE|LUNCH)/i.test(hold.title)
-            ? hold.title
-            : (defaultPrefix + hold.title);
-
-          const addedBlock = {
-            id: hold.id,
-            start: hold.start,
-            end: hold.end,
-            title: displayTitle,
-            sub: hold.note || (hold.source === 'ics' ? 'Outlook calendar' : 'Date-specific Quick Add'),
-            cat: cat,
-            isHold: isActualHold,
-            isPendingInvite: isPendingInvite,
-            isQuickAdd: hold.source !== 'ics',
-            source: hold.source || 'manual'
-          };
-          if (cat === 'ecom') addedBlock.completable = true;
-          if (cat === 'repair') addedBlock.isSmartRepair = true;
-          if (cat === 'social') addedBlock.isSocialBlock = true;
-          if (cat === 'flex') {
-            addedBlock.isFlexBlock = true;
-            resolveFlexBlock(addedBlock);
-          }
-          result.push(addedBlock);
-        });
-      }
-
-      result.sort(function(a, b) { return a.start - b.start; });
-
-      // Auto-merge a clear Flex block with an immediately preceding OPEN: Floor Sales block
-      const merged = [];
-      for (let i = 0; i < result.length; i++) {
-        const cur = result[i];
-        const prev = merged.length > 0 ? merged[merged.length - 1] : null;
-        if (cur.isFlexClear && prev && prev.cat === 'open' && !prev.isFlexBlock && prev.end === cur.start) {
-          prev.end = cur.end;
-          prev.sub = 'Showroom floor coverage • Catch-up queue clear';
-          if (state.expandedInline[cur.id]) {
-            state.expandedInline[prev.id] = true;
-          }
-        } else {
-          merged.push(cur);
-        }
-      }
-
-      return merged;
-    }
-
-    /* ================= COMBINED PROGRESS CALCULATION ================= */
-    function getCombinedProgressForDay(dateKey) {
-      const blocks = getEffectiveDayBlocks(dateKey);
-      const items = [];
-
-      blocks.forEach(function(b) {
-        if (b.cat === 'ecom') {
-          items.push({
-            type: 'block',
-            id: b.id,
-            title: b.title.replace(/^BUSY:\s*/i, ''),
-            tag: 'E-Com',
-            done: !!state.completed[b.id]
-          });
-        }
-      });
-
-      const hasSalesBlock = blocks.some(function(b) { return b.cat === 'open'; });
-      if (hasSalesBlock) {
-        (state.sales || []).forEach(function(s) {
-          const parsed = splitRepairText(s);
-          items.push({
-            type: 'sales',
-            id: s.id,
-            title: parsed.cleanTitle,
-            notes: parsed.cleanNotes,
-            due: s.due,
-            isOverdue: !!s.isOverdue,
-            isDueTodayOrPast: !!s.isDueTodayOrPast,
-            tag: s.due || 'Sales',
-            done: !!s.done
-          });
-        });
-      }
-
-      const hasSocialBlock = blocks.some(function(b) { return b.isSocialBlock || b.cat === 'social'; });
-      if (hasSocialBlock) {
-        (state.socialAgenda || []).forEach(function(a) {
-          items.push({
-            type: 'social',
-            id: a.id,
-            title: a.text,
-            tag: 'Social',
-            done: !!a.done
-          });
-        });
-      }
-
-      const hasRepairBlock = blocks.some(function(b) { return b.isSmartRepair; });
-      if (hasRepairBlock) {
-        (state.repairs || []).forEach(function(r) {
-          const parsed = splitRepairText(r);
-          items.push({
-            type: 'repair',
-            id: r.id,
-            title: parsed.cleanTitle,
-            notes: parsed.cleanNotes,
-            tag: 'Bench',
-            done: !!r.done
-          });
-        });
-      }
-
-      const doneCount = items.filter(function(i) { return i.done; }).length;
-      return { doneCount: doneCount, totalCount: items.length, items: items };
-    }
-
-    /* ================= REPAIR & SALES DESCRIPTION HELPERS ================= */
-    let expandedRepairNotes = {};
-
-    function splitRepairText(r) {
-      const rawTitle = String((r && r.title) || '').trim();
-      const rawNotes = String((r && r.notes) || '').trim();
-      if (rawNotes) {
-        return { cleanTitle: rawTitle, cleanNotes: rawNotes };
-      }
-      const emIdx = rawTitle.indexOf(' — ');
-      if (emIdx !== -1) {
-        return {
-          cleanTitle: rawTitle.slice(0, emIdx).trim(),
-          cleanNotes: rawTitle.slice(emIdx + 3).trim()
-        };
-      }
-      const lineIdx = rawTitle.search(/\r?\n/);
-      if (lineIdx !== -1) {
-        return {
-          cleanTitle: rawTitle.slice(0, lineIdx).trim(),
-          cleanNotes: rawTitle.slice(lineIdx + 1).trim()
-        };
-      }
-      return { cleanTitle: rawTitle, cleanNotes: '' };
-    }
-
-    function formatRepairNotesHtml(notesStr) {
-      if (!notesStr) return '';
-      const formatted = notesStr
-        .replace(/\s+(Customer:|Phone:|Acct\s*#:|Item:|Serial\s*#:|Service:|Notes?:)/gi, '\n$1')
-        .split(/\r?\n/)
-        .map(function(s) { return s.trim(); })
-        .filter(Boolean);
-
-      return formatted.map(function(line) {
-        const colonIdx = line.indexOf(':');
-        if (colonIdx > 0 && colonIdx < 16) {
-          const key = line.slice(0, colonIdx + 1);
-          const val = line.slice(colonIdx + 1).trim();
-          return '<div class="repair-notes-line"><strong style="color:#cbd5e1;">' + escapeHtml(key) + '</strong> ' + escapeHtml(val) + '</div>';
-        }
-        return '<div class="repair-notes-line">' + escapeHtml(line) + '</div>';
-      }).join('');
-    }
-
-    function toggleRepairNotes(key) {
-      expandedRepairNotes[key] = !expandedRepairNotes[key];
-      render();
-    }
-
-    function renderTaskChecklistRow(item, scopePrefix, badgeText, stopProp, toggleFnName, accentColor) {
-      const parsed = splitRepairText(item);
-      const noteKey = scopePrefix + ':' + item.id;
-      const isNoteOpen = !!expandedRepairNotes[noteKey];
-      const stopAttr = stopProp ? 'event.stopPropagation(); ' : '';
-      const infoBorder = accentColor === 'sales' ? 'rgba(16,185,129,0.32)' : 'rgba(168,85,247,0.32)';
-      const infoBg = accentColor === 'sales' ? 'rgba(16,185,129,0.12)' : 'rgba(168,85,247,0.12)';
-      const infoColor = accentColor === 'sales' ? '#6ee7b7' : '#d8b4fe';
-
-      const infoBtnHtml = parsed.cleanNotes
-        ? '<button type="button" class="check-tag" style="border:1px solid ' + infoBorder + '; background:' + infoBg + '; color:' + infoColor + '; cursor:pointer;" onclick="' + stopAttr + 'event.stopPropagation(); toggleRepairNotes(\'' + noteKey + '\')">' + (isNoteOpen ? '▲ Info' : '▼ Info') + '</button>'
-        : '';
-
-      const notesDrawerHtml = (parsed.cleanNotes && isNoteOpen)
-        ? '<div class="repair-notes-box" style="border-top-color:' + infoBorder + ';" onclick="' + stopAttr + 'event.stopPropagation()">' + formatRepairNotesHtml(parsed.cleanNotes) + '</div>'
-        : '';
-
-      const dueClass = item.isOverdue ? ' is-overdue' : (item.isDueTodayOrPast ? ' is-today' : '');
-
-      return (
-        '<div class="repair-item-card">' +
-          '<div class="check-row" onclick="' + stopAttr + toggleFnName + '(\'' + item.id + '\')">' +
-            '<div class="check-left">' +
-              '<span class="circle-check' + (item.done ? ' checked' : '') + '">' + (item.done ? '✓' : '') + '</span>' +
-              '<span class="check-label clamp-title' + (item.done ? ' done' : '') + '">' + escapeHtml(parsed.cleanTitle) + '</span>' +
-            '</div>' +
-            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
-              infoBtnHtml +
-              '<span class="check-tag' + dueClass + '">' + escapeHtml(badgeText) + '</span>' +
-            '</div>' +
-          '</div>' +
-          notesDrawerHtml +
-        '</div>'
-      );
-    }
-
-    function renderRepairChecklistRow(r, scopePrefix, badgeText, stopProp) {
-      return renderTaskChecklistRow(r, scopePrefix, badgeText, stopProp, 'toggleRepairItem', 'repair');
-    }
-
-    function renderSalesChecklistRow(s, scopePrefix, badgeText, stopProp) {
-      return renderTaskChecklistRow(s, scopePrefix, badgeText, stopProp, 'toggleSalesItem', 'sales');
-    }
-
-    /* ================= USER ACTIONS ================= */
     function setViewMode(mode) {
       state.viewMode = mode;
       saveState();
@@ -2140,60 +1807,89 @@
       render();
     }
 
+    function jumpToNow() {
+      isManualClockOverride = false;
+      state.simMinutes = getRealNowMinutes();
+      state.weekOffset = 0;
+      state.selectedDateKey = getRealTodayDateKey();
+      state.viewMode = 'today';
+      saveState();
+      render();
+    }
+
+    function shiftCalendarWeek(delta) {
+      const next = Math.max(-1, Math.min(2, (state.weekOffset || 0) + delta));
+      state.weekOffset = next;
+      const visible = getVisibleDaysList();
+      if (visible.length > 0 && !visible.some(function(d) { return d.dateKey === state.selectedDateKey; })) {
+        const todayMatch = visible.find(function(d) { return d.isToday; });
+        state.selectedDateKey = todayMatch ? todayMatch.dateKey : visible[0].dateKey;
+      }
+      saveState();
+      render();
+    }
+
     function setCalendarMode(mode) {
       state.calendarMode = mode;
       state.weekOffset = 0;
       const visible = getVisibleDaysList();
-      if (!visible.some(function(v) { return v.dateKey === state.selectedDateKey; })) {
-        state.selectedDateKey = visible[0].dateKey;
+      if (visible.length > 0 && !visible.some(function(d) { return d.dateKey === state.selectedDateKey; })) {
+        const todayMatch = visible.find(function(d) { return d.isToday; });
+        state.selectedDateKey = todayMatch ? todayMatch.dateKey : visible[0].dateKey;
       }
       saveState();
       renderCalendarModeButtons();
       render();
-      const labels = { rolling: 'Rolling 7-Day', static: 'Mon–Sun Static', stepper: 'Week Stepper' };
-      showToast('Calendar: ' + (labels[mode] || mode));
     }
 
-    function shiftCalendarWeek(delta) {
-      const next = (state.weekOffset || 0) + delta;
-      state.weekOffset = Math.max(-1, Math.min(2, next));
-      const visible = getVisibleDaysList();
-      state.selectedDateKey = visible[0].dateKey;
-      saveState();
+    function renderCalendarModeButtons() {
+      const m = state.calendarMode || 'rolling';
+      const rBtn = document.getElementById('calModeRolling');
+      const sBtn = document.getElementById('calModeStatic');
+      const stBtn = document.getElementById('calModeStepper');
+      if (rBtn) rBtn.classList.toggle('active', m === 'rolling');
+      if (sBtn) sBtn.classList.toggle('active', m === 'static');
+      if (stBtn) stBtn.classList.toggle('active', m === 'stepper');
+    }
+
+    function toggleTopDrawer(name) {
+      state.openTopDrawer = state.openTopDrawer === name ? null : name;
       render();
     }
 
-    function jumpToNow() {
-      const realTodayKey = getRealTodayDateKey();
-      state.weekOffset = 0;
-      state.selectedDateKey = realTodayKey;
-      state.viewMode = 'today';
-      if (isManualClockOverride) {
-        isManualClockOverride = false;
-        state.simMinutes = getRealNowMinutes();
-      }
-      saveState();
+    function toggleInlineDrawer(id) {
+      state.expandedInline[id] = !state.expandedInline[id];
       render();
-      requestAnimationFrame(function() {
-        const nowCard = document.querySelector('.block-card.is-now');
-        if (nowCard) {
-          nowCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function toggleItemNotes(key) {
+      state.expandedNotes[key] = !state.expandedNotes[key];
+      render();
+    }
+
+    function toggleIdeaVault() {
+      isIdeaVaultExpanded = !isIdeaVaultExpanded;
+      render();
+    }
+
+    function toggleFullscreenMode() {
+      const docEl = document.documentElement;
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (req) {
+          Promise.resolve(req.call(docEl)).catch(function() {
+            showToast('Use your keyboard Fullscreen key (F4 / ⤢) on ChromeOS');
+          });
         } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Use your keyboard Fullscreen key (F4 / ⤢) on ChromeOS');
         }
-      });
-    }
-
-    function toggleTopDrawer(drawerName) {
-      state.openTopDrawer = (state.openTopDrawer === drawerName) ? null : drawerName;
-      saveState();
-      render();
-    }
-
-    function toggleInlineDrawer(blockId) {
-      state.expandedInline[blockId] = !state.expandedInline[blockId];
-      saveState();
-      render();
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          Promise.resolve(exit.call(document)).catch(function() {});
+        }
+      }
     }
 
     function toggleBlockComplete(blockId) {
@@ -2201,29 +1897,127 @@
         delete state.completed[blockId];
         apiPostSync({ action: 'toggleBlock', blockId: blockId, timestamp: null });
       } else {
-        const ts = minsToTimeStr(state.simMinutes);
+        const ts = minsToTimeStr(getRealNowMinutes());
         state.completed[blockId] = ts;
         apiPostSync({ action: 'toggleBlock', blockId: blockId, timestamp: ts });
-        showToast('Marked complete at ' + ts);
       }
       saveState();
       render();
+    }
+
+    function getActiveSales() {
+      return (state.sales || []).filter(function(s) { return !s.done; });
+    }
+
+    function getActiveRepairs() {
+      return (state.repairs || []).filter(function(r) { return !r.done; });
+    }
+
+    function getOpenSocialAgenda() {
+      return (state.socialAgenda || []).filter(function(a) { return !a.done; });
+    }
+
+    function getUnusedIdeas() {
+      return (state.socialIdeas || []).filter(function(i) { return !i.used; });
+    }
+
+    function splitRepairText(item) {
+      const rawTitle = String(item.title || '');
+      const explicitNotes = String(item.notes || '').trim();
+      const lines = rawTitle.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      const cleanTitle = lines[0] || rawTitle;
+      const extraLines = lines.slice(1);
+      if (explicitNotes) extraLines.push(explicitNotes);
+      return {
+        cleanTitle: cleanTitle,
+        notesLines: extraLines
+      };
+    }
+
+    function renderSalesChecklistRow(s, scope, badgeText, clampTitle) {
+      const parsed = splitRepairText(s);
+      const noteKey = scope + '-' + s.id;
+      const hasNotes = parsed.notesLines.length > 0;
+      const isExpanded = !!state.expandedNotes[noteKey];
+      const dueClass = s.isOverdue ? ' is-overdue' : (s.isDueTodayOrPast ? ' is-today' : '');
+
+      const infoBtn = hasNotes
+        ? '<button type="button" class="check-tag" style="border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.12); color:#6ee7b7; cursor:pointer;" onclick="event.stopPropagation(); toggleItemNotes(\'' + noteKey + '\')">' + (isExpanded ? '▲ Hide' : '▼ Info') + '</button>'
+        : '';
+
+      const notesHtml = (hasNotes && isExpanded)
+        ? '<div class="repair-notes-box" style="border-top-color:rgba(16,185,129,0.22);" onclick="event.stopPropagation()">' +
+            parsed.notesLines.map(function(line) {
+              return '<div class="repair-notes-line">' + escapeHtml(line) + '</div>';
+            }).join('') +
+          '</div>'
+        : '';
+
+      return (
+        '<div class="repair-item-card">' +
+          '<div class="check-row" onclick="toggleSalesItem(\'' + s.id + '\')">' +
+            '<div class="check-left">' +
+              '<span class="circle-check' + (s.done ? ' checked' : '') + '">' + (s.done ? '✓' : '') + '</span>' +
+              '<span class="check-label' + (s.done ? ' done' : '') + (clampTitle ? ' clamp-title' : '') + '">' + escapeHtml(parsed.cleanTitle) + '</span>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+              infoBtn +
+              '<span class="check-tag' + dueClass + '">' + escapeHtml(badgeText || s.due || 'Follow-up') + '</span>' +
+            '</div>' +
+          '</div>' +
+          notesHtml +
+        '</div>'
+      );
+    }
+
+    function renderRepairChecklistRow(r, scope, badgeText, clampTitle) {
+      const parsed = splitRepairText(r);
+      const noteKey = scope + '-' + r.id;
+      const hasNotes = parsed.notesLines.length > 0;
+      const isExpanded = !!state.expandedNotes[noteKey];
+
+      const infoBtn = hasNotes
+        ? '<button type="button" class="check-tag" style="border:1px solid rgba(168,85,247,0.35); background:rgba(168,85,247,0.12); color:#d8b4fe; cursor:pointer;" onclick="event.stopPropagation(); toggleItemNotes(\'' + noteKey + '\')">' + (isExpanded ? '▲ Hide' : '▼ Info') + '</button>'
+        : '';
+
+      const notesHtml = (hasNotes && isExpanded)
+        ? '<div class="repair-notes-box" onclick="event.stopPropagation()">' +
+            parsed.notesLines.map(function(line) {
+              return '<div class="repair-notes-line">' + escapeHtml(line) + '</div>';
+            }).join('') +
+          '</div>'
+        : '';
+
+      return (
+        '<div class="repair-item-card">' +
+          '<div class="check-row" onclick="toggleRepairItem(\'' + r.id + '\')">' +
+            '<div class="check-left">' +
+              '<span class="circle-check' + (r.done ? ' checked' : '') + '">' + (r.done ? '✓' : '') + '</span>' +
+              '<span class="check-label' + (r.done ? ' done' : '') + (clampTitle ? ' clamp-title' : '') + '">' + escapeHtml(parsed.cleanTitle) + '</span>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+              infoBtn +
+              '<span class="check-tag">' + escapeHtml(badgeText || r.due || 'Bench') + '</span>' +
+            '</div>' +
+          '</div>' +
+          notesHtml +
+        '</div>'
+      );
     }
 
     function toggleSalesItem(id) {
       const item = (state.sales || []).find(function(s) { return s.id === id; });
       if (!item) return;
       item.done = !item.done;
-      apiPostSync({ action: 'toggleSales', id: id, done: item.done });
       saveState();
       render();
+      apiPostSync({ action: 'toggleSales', id: id, done: item.done });
     }
 
     function addSalesItem(inputId) {
       const el = document.getElementById(inputId);
       if (!el || !el.value.trim()) return;
       const title = el.value.trim();
-      const todayIso = new Date().toISOString();
       state.sales.unshift({
         id: 'sal-' + Date.now(),
         title: title,
@@ -2234,121 +2028,298 @@
         done: false
       });
       el.value = '';
-      apiPostSync({ action: 'addSales', title: title, dueIso: todayIso });
       saveState();
       render();
-      showToast('Added to Sales Follow-ups');
+      showToast('Added Sales Follow-Up');
+      apiPostSync({ action: 'addSales', title: title, dueIso: new Date().toISOString() }).then(function() {
+        apiGetSync(false);
+      });
     }
 
     function toggleRepairItem(id) {
       const item = (state.repairs || []).find(function(r) { return r.id === id; });
       if (!item) return;
       item.done = !item.done;
-      apiPostSync({ action: 'toggleRepair', id: id, done: item.done });
-      if (item.done && getActiveRepairs().length === 0) {
-        const selDayName = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()];
-        const hasFlex = (state.schedule[selDayName] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
-        if (hasFlex) {
-          const overdueSoc = getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; });
-          const dueSal = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
-          if (overdueSoc.length > 0) showToast('✓ Repairs clear → Flex switched to Social');
-          else if (dueSal.length > 0) showToast('✓ Repairs clear → Flex switched to Sales');
-          else showToast('✓ All catch-up queues clear → Open Floor Sales');
-        }
-      }
       saveState();
       render();
+      apiPostSync({ action: 'toggleRepair', id: id, done: item.done });
     }
 
     function addRepairItem(inputId) {
       const el = document.getElementById(inputId);
       if (!el || !el.value.trim()) return;
       const title = el.value.trim();
-      state.repairs.push({ id: 'rep-' + Date.now(), title: title, due: 'Bench Queue', done: false });
+      state.repairs.push({
+        id: 'rep-' + Date.now(),
+        title: title,
+        notes: '',
+        due: 'Bench Queue',
+        done: false
+      });
       el.value = '';
-      apiPostSync({ action: 'addRepair', title: title });
       saveState();
       render();
-      showToast('Added to Repair Bench');
+      showToast('Added Repair Work Order');
+      apiPostSync({ action: 'addRepair', title: title }).then(function() {
+        apiGetSync(false);
+      });
     }
 
     function toggleSocialAgenda(id) {
       const item = (state.socialAgenda || []).find(function(a) { return a.id === id; });
       if (!item) return;
       item.done = !item.done;
-      apiPostSync({ action: 'toggleSocial', id: id, done: item.done });
-      if (item.done && getOpenSocialAgenda().filter(function(a) { return a.isDueTodayOrPast; }).length === 0) {
-        const selDayName = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()];
-        const hasFlex = (state.schedule[selDayName] || []).some(function(b) { return b.cat === 'flex' || b.isFlexBlock; });
-        if (hasFlex && getActiveRepairs().length === 0) {
-          const dueSal = getActiveSales().filter(function(s) { return s.isDueTodayOrPast; });
-          if (dueSal.length > 0) showToast('✓ Social clear → Flex switched to Sales');
-          else showToast('✓ All catch-up queues clear → Open Floor Sales');
-        }
-      }
       saveState();
       render();
+      apiPostSync({ action: 'toggleSocial', id: id, done: item.done });
     }
 
     function toggleSocialIdea(id) {
       const item = (state.socialIdeas || []).find(function(i) { return i.id === id; });
       if (!item) return;
       item.used = !item.used;
+      saveState();
+      render();
       apiPostSync({ action: 'toggleSocial', id: id, done: item.used });
-      saveState();
-      render();
-    }
-
-    function addSocialIdea(inputId) {
-      const el = document.getElementById(inputId);
-      if (!el || !el.value.trim()) return;
-      const text = el.value.trim();
-      state.socialIdeas.unshift({ id: 'soc-i-' + Date.now(), tag: 'Idea', text: text, used: false });
-      el.value = '';
-      apiPostSync({ action: 'addSocial', title: text, isAgenda: false });
-      saveState();
-      render();
-      showToast('Saved to Social Ideas');
     }
 
     function addSocialAgendaItem(inputId) {
       const el = document.getElementById(inputId);
       if (!el || !el.value.trim()) return;
       const text = el.value.trim();
-      const nextDue = getNextSocialBlockDueInfo();
       state.socialAgenda.unshift({
-        id: 'soc-a-' + Date.now(),
+        id: 'soc-' + Date.now(),
         text: text,
-        due: nextDue.dueLabel,
-        isDueTodayOrPast: nextDue.isToday,
+        due: 'Due Today',
+        isDueTodayOrPast: true,
         isOverdue: false,
         done: false
       });
       el.value = '';
-      apiPostSync({ action: 'addSocial', title: text, isAgenda: true, dueIso: nextDue.dueIso });
       saveState();
       render();
-      showToast('Added to Social Agenda (' + nextDue.dueLabel + ')');
+      showToast('Added to Social Agenda');
+      apiPostSync({ action: 'addSocial', title: text, isAgenda: true, dueIso: new Date().toISOString() }).then(function() {
+        apiGetSync(false);
+      });
+    }
+
+    function addSocialIdea(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el || !el.value.trim()) return;
+      const text = el.value.trim();
+      state.socialIdeas.unshift({
+        id: 'idea-' + Date.now(),
+        tag: 'Idea',
+        text: text,
+        used: false
+      });
+      el.value = '';
+      isIdeaVaultExpanded = true;
+      saveState();
+      render();
+      showToast('Saved to Idea Vault');
+      apiPostSync({ action: 'addSocial', title: text, isAgenda: false }).then(function() {
+        apiGetSync(false);
+      });
     }
 
     function promoteIdeaToAgenda(id) {
       const idx = (state.socialIdeas || []).findIndex(function(i) { return i.id === id; });
       if (idx === -1) return;
-      const idea = state.socialIdeas[idx];
-      state.socialIdeas.splice(idx, 1);
-      const nextDue = getNextSocialBlockDueInfo();
+      const idea = state.socialIdeas.splice(idx, 1)[0];
       state.socialAgenda.unshift({
         id: idea.id,
         text: idea.text,
-        due: nextDue.dueLabel,
-        isDueTodayOrPast: nextDue.isToday,
+        due: 'Due Today',
+        isDueTodayOrPast: true,
         isOverdue: false,
         done: false
       });
-      apiPostSync({ action: 'promoteSocialIdea', id: idea.id, dueIso: nextDue.dueIso });
       saveState();
       render();
-      showToast('Promoted to Social Agenda (' + nextDue.dueLabel + ')');
+      showToast('Promoted to Social Agenda');
+      apiPostSync({ action: 'promoteSocialIdea', id: id, dueIso: new Date().toISOString() }).then(function() {
+        apiGetSync(false);
+      });
+    }
+
+    function resolveFlexBlock(b) {
+      const isFlex = b.cat === 'flex' || !!b.isFlexBlock;
+      if (!isFlex) return b;
+
+      const activeRepairs = getActiveRepairs();
+      if (activeRepairs.length > 0) {
+        return Object.assign({}, b, {
+          cat: 'repair',
+          isSmartRepair: true,
+          flexLabel: 'FLEX → Repair Bench',
+          title: 'FLEX → Repair Bench',
+          sub: 'Catching up on active bench queue'
+        });
+      }
+
+      const dueSocial = (state.socialAgenda || []).filter(function(a) { return !a.done && a.isDueTodayOrPast; });
+      if (dueSocial.length > 0) {
+        return Object.assign({}, b, {
+          cat: 'social',
+          isSocialBlock: true,
+          flexLabel: 'FLEX → Social Media',
+          title: 'FLEX → Social Media',
+          sub: 'Catching up on scheduled social agenda'
+        });
+      }
+
+      const dueSales = (state.sales || []).filter(function(s) { return !s.done && s.isDueTodayOrPast; });
+      if (dueSales.length > 0) {
+        return Object.assign({}, b, {
+          cat: 'open',
+          title: 'FLEX → Floor Sales & Follow-Ups',
+          sub: 'Showroom coverage + overdue sales follow-ups'
+        });
+      }
+
+      return Object.assign({}, b, {
+        cat: 'open',
+        title: 'OPEN: Floor Sales',
+        sub: 'Catch-up clear • Full showroom coverage'
+      });
+    }
+
+    function getEffectiveDayBlocks(dateKey) {
+      const dObj = parseDateKey(dateKey);
+      const dayName = JS_DAY_MAP[dObj.getDay()];
+      const base = (state.schedule && state.schedule[dayName]) ? state.schedule[dayName] : [];
+      const manualHolds = (state.oneOffHolds && state.oneOffHolds[dateKey]) ? state.oneOffHolds[dateKey] : [];
+      const icsDayHolds = (state.icsHolds && state.icsHolds[dateKey]) ? state.icsHolds[dateKey] : [];
+      const holds = manualHolds.concat(icsDayHolds);
+
+      let timeline = base.map(function(b) {
+        let resolved = resolveFlexBlock(Object.assign({}, b));
+        if (state.smartBenchFlex !== false && resolved.isSmartRepair && resolved.cat === 'repair' && getActiveRepairs().length === 0) {
+          resolved = Object.assign({}, resolved, {
+            cat: 'open',
+            isSmartRepair: false,
+            title: 'OPEN: Floor Sales (Bench Clear)',
+            sub: 'Bench queue clear • Available on showroom floor'
+          });
+        }
+        return resolved;
+      });
+
+      holds.forEach(function(hold) {
+        const isPendingInvite = hold.rsvpStatus === 'pending';
+        const cat = hold.cat || 'hold';
+        const isActualHold = cat === 'hold' && !isPendingInvite;
+
+        if (!isPendingInvite) {
+          const next = [];
+          timeline.forEach(function(b) {
+            if (b.end <= hold.start || b.start >= hold.end) {
+              next.push(b);
+            } else {
+              if (b.start < hold.start) {
+                next.push(Object.assign({}, b, { id: b.id + '-pre', end: hold.start }));
+              }
+              if (b.end > hold.end) {
+                next.push(Object.assign({}, b, { id: b.id + '-post', start: hold.end }));
+              }
+            }
+          });
+          timeline = next;
+        }
+
+        const defaultPrefix = cat === 'hold'
+          ? (isPendingInvite ? 'INVITE: ' : 'HOLD: ')
+          : ((cat === 'open' || cat === 'flex') ? 'OPEN: ' : (cat === 'lunch' ? '' : 'BUSY: '));
+        const displayTitle = /^(BUSY|OPEN|HOLD|INVITE|LUNCH)/i.test(hold.title) ? hold.title : (defaultPrefix + hold.title);
+
+        timeline.push({
+          id: hold.id,
+          start: hold.start,
+          end: hold.end,
+          title: displayTitle,
+          sub: hold.note || 'Date-specific Quick Add',
+          cat: cat,
+          source: hold.source || 'manual',
+          isHold: isActualHold,
+          isPendingInvite: isPendingInvite,
+          isQuickAdd: hold.source !== 'ics',
+          completable: cat === 'ecom',
+          isSmartRepair: cat === 'repair',
+          isSocialBlock: cat === 'social',
+          isFlexBlock: cat === 'flex'
+        });
+      });
+
+      timeline.sort(function(a, b) { return a.start - b.start; });
+      return timeline;
+    }
+
+    function getCombinedProgressForDay(dateKey) {
+      const blocks = getEffectiveDayBlocks(dateKey);
+      const items = [];
+      let doneCount = 0;
+
+      blocks.forEach(function(b) {
+        if (b.completable) {
+          const isDone = !!state.completed[b.id];
+          if (isDone) doneCount++;
+          items.push({
+            type: 'block',
+            id: b.id,
+            title: b.title.replace(/^BUSY:\s*/i, ''),
+            tag: minsToTimeStr(b.start),
+            done: isDone
+          });
+        }
+      });
+
+      if (dateKey === getRealTodayDateKey()) {
+        (state.sales || []).forEach(function(s) {
+          if (s.done) doneCount++;
+          items.push({
+            type: 'sales',
+            id: s.id,
+            title: s.title,
+            notes: s.notes,
+            due: s.due,
+            isOverdue: s.isOverdue,
+            isDueTodayOrPast: s.isDueTodayOrPast,
+            tag: s.due || 'Sales',
+            done: !!s.done
+          });
+        });
+
+        (state.repairs || []).forEach(function(r) {
+          if (r.done) doneCount++;
+          items.push({
+            type: 'repair',
+            id: r.id,
+            title: r.title,
+            notes: r.notes,
+            tag: r.due || 'Bench',
+            done: !!r.done
+          });
+        });
+
+        (state.socialAgenda || []).forEach(function(a) {
+          if (a.done) doneCount++;
+          items.push({
+            type: 'social',
+            id: a.id,
+            title: a.text,
+            tag: a.due || 'Social',
+            done: !!a.done
+          });
+        });
+      }
+
+      return {
+        items: items,
+        doneCount: doneCount,
+        totalCount: items.length
+      };
     }
 
     function openQuickAddModal() {
@@ -2357,180 +2328,80 @@
       if (labelEl) {
         labelEl.textContent = JS_DAY_MAP[dObj.getDay()] + ' ' + formatShortMD(dObj);
       }
-      const catEl = document.getElementById('qaCat');
-      if (catEl) catEl.value = 'hold';
       document.getElementById('quickAddModal').classList.add('open');
-    }
-
-    function onQuickAddCatChange() {
-      const cat = document.getElementById('qaCat').value;
-      const titleEl = document.getElementById('qaTitle');
-      const placeholders = {
-        hold: 'e.g., Rep meeting / Lesson room check',
-        social: 'e.g., Social Media / Video Shoot',
-        repair: 'e.g., Extra Bench Session',
-        open: 'e.g., Floor Sales Coverage',
-        ecom: 'e.g., Reverb Listing Batch',
-        lunch: 'e.g., Extended Lunch / Errand'
-      };
-      titleEl.placeholder = placeholders[cat] || 'Enter block title';
     }
 
     function closeQuickAddModal() {
       document.getElementById('quickAddModal').classList.remove('open');
     }
 
-    function parseTimeInput(str) {
-      const parts = (str || '14:00').split(':');
-      return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+    function onQuickAddCatChange() {
+      const cat = document.getElementById('qaCat').value;
+      const titleEl = document.getElementById('qaTitle');
+      const placeholders = {
+        hold: 'e.g., Rep meeting / Dentist',
+        social: 'e.g., Wednesday morning video shoot',
+        repair: 'e.g., Acoustic setup catch-up',
+        open: 'e.g., Floor sales coverage',
+        ecom: 'e.g., Reverb & Shopify listings',
+        lunch: 'e.g., Lunch break'
+      };
+      if (titleEl) titleEl.placeholder = placeholders[cat] || 'Block title';
     }
 
     function submitQuickAdd() {
       const cat = document.getElementById('qaCat').value || 'hold';
+      const rawTitle = (document.getElementById('qaTitle').value || '').trim();
       const defaultTitles = {
-        hold: '',
-        social: 'BUSY: Social Media',
-        repair: 'BUSY: Repair Bench',
-        open: 'OPEN: Floor Sales',
-        ecom: 'BUSY: Reverb & Shopify',
+        hold: 'Calendar Hold',
+        social: 'Social Media Shoot',
+        repair: 'Repair Bench Session',
+        open: 'Floor Sales',
+        ecom: 'Shopify & Reverb Check',
         lunch: 'LUNCH BREAK'
       };
-      const title = document.getElementById('qaTitle').value.trim() || defaultTitles[cat];
-      if (!title) {
-        showToast('Enter a block title');
-        return;
-      }
+      const title = rawTitle || defaultTitles[cat] || 'Quick Block';
       const start = parseTimeInput(document.getElementById('qaStart').value);
       const end = parseTimeInput(document.getElementById('qaEnd').value);
       if (end <= start) {
         showToast('End time must be after start time');
         return;
       }
-      const note = document.getElementById('qaNote').value.trim();
-      const dateKey = state.selectedDateKey;
-      if (!state.oneOffHolds[dateKey]) state.oneOffHolds[dateKey] = [];
-      state.oneOffHolds[dateKey].push({
-        id: 'hold-' + Date.now(),
+      const note = (document.getElementById('qaNote').value || '').trim();
+      const dk = state.selectedDateKey;
+
+      if (!state.oneOffHolds) state.oneOffHolds = {};
+      if (!state.oneOffHolds[dk]) state.oneOffHolds[dk] = [];
+      state.oneOffHolds[dk].push({
+        id: 'qa-' + Date.now(),
         start: start,
         end: end,
         title: title,
+        note: note || 'Date-specific Quick Add',
         cat: cat,
-        note: note
+        source: 'manual',
+        rsvpStatus: 'accepted'
       });
+
       document.getElementById('qaTitle').value = '';
       document.getElementById('qaNote').value = '';
       closeQuickAddModal();
-      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
       saveState();
       render();
-      showToast('Saved to ' + formatShortMD(parseDateKey(dateKey)));
+      showToast('Added to ' + dk);
+      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
     }
 
     function removeOneOffHold(dateKey, holdId) {
-      if (!state.oneOffHolds[dateKey]) return;
+      if (!state.oneOffHolds || !state.oneOffHolds[dateKey]) return;
       state.oneOffHolds[dateKey] = state.oneOffHolds[dateKey].filter(function(h) { return h.id !== holdId; });
-      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
+      if (state.oneOffHolds[dateKey].length === 0) {
+        delete state.oneOffHolds[dateKey];
+      }
       saveState();
       render();
-      showToast('Block removed');
-    }
-
-    /* ================= ROUTINE & SYNC MODAL ================= */
-    let routineEditorDay = getRealTodayDay();
-    let isRoutineEditorOpen = false;
-
-    function toggleRoutineEditorAccordion() {
-      isRoutineEditorOpen = !isRoutineEditorOpen;
-      const body = document.getElementById('routineEditorBody');
-      const chev = document.getElementById('routineEditorChevron');
-      if (body) body.style.display = isRoutineEditorOpen ? 'block' : 'none';
-      if (chev) chev.textContent = isRoutineEditorOpen ? '▲ Hide' : '▼ Edit Blocks';
-    }
-
-    function openRoutineModal() {
-      routineEditorDay = JS_DAY_MAP[parseDateKey(state.selectedDateKey).getDay()] || getRealTodayDay();
-      isRoutineEditorOpen = false;
-      const body = document.getElementById('routineEditorBody');
-      const chev = document.getElementById('routineEditorChevron');
-      const note = document.getElementById('syncStatusNote');
-      const flexBtn = document.getElementById('smartBenchToggleBtn');
-      if (body) body.style.display = 'none';
-      if (chev) chev.textContent = '▼ Edit Blocks';
-      if (note) {
-        note.textContent = lastSyncTimeStr
-          ? ('Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks')
-          : 'Connected • Auto-sorts @default tasks on refresh';
-      }
-      if (flexBtn) {
-        const isOn = state.smartBenchFlex !== false;
-        flexBtn.textContent = isOn ? 'ON' : 'OFF';
-        flexBtn.style.color = isOn ? '#34d399' : 'var(--text-secondary)';
-        flexBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
-      }
-      renderCalendarModeButtons();
-      renderDiscordModeButtons();
-      renderPushSettingsControls();
-      renderRoutineEditor();
-      document.getElementById('routineModal').classList.add('open');
-    }
-
-    function renderCalendarModeButtons() {
-      const mode = state.calendarMode || 'rolling';
-      const bRoll = document.getElementById('calModeRolling');
-      const bStat = document.getElementById('calModeStatic');
-      const bStep = document.getElementById('calModeStepper');
-      if (bRoll) bRoll.classList.toggle('active', mode === 'rolling');
-      if (bStat) bStat.classList.toggle('active', mode === 'static');
-      if (bStep) bStep.classList.toggle('active', mode === 'stepper');
-    }
-
-    function renderDiscordModeButtons() {
-      const mode = state.discordMode || 'all';
-      const btnAll = document.getElementById('discordModeAll');
-      const btnBusy = document.getElementById('discordModeBusy');
-      const btnOff = document.getElementById('discordModeOff');
-      if (btnAll) btnAll.classList.toggle('active', mode === 'all');
-      if (btnBusy) btnBusy.classList.toggle('active', mode === 'busy');
-      if (btnOff) btnOff.classList.toggle('active', mode === 'off');
-    }
-
-    function setDiscordMode(mode) {
-      state.discordMode = mode;
-      saveState();
-      renderDiscordModeButtons();
-      apiPostSync({ action: 'saveDiscordMode', mode: mode });
-      const labels = { all: 'All Blocks', busy: 'Busy Blocks Only', off: 'Off' };
-      showToast('Discord Nudges: ' + (labels[mode] || mode));
-    }
-
-    function renderPushSettingsControls() {
-      const mode = state.pushMode || 'all';
-      const btnAll = document.getElementById('pushModeAll');
-      const btnBusy = document.getElementById('pushModeBusy');
-      const btnOff = document.getElementById('pushModeOff');
-      if (btnAll) btnAll.classList.toggle('active', mode === 'all');
-      if (btnBusy) btnBusy.classList.toggle('active', mode === 'busy');
-      if (btnOff) btnOff.classList.toggle('active', mode === 'off');
-
-      const keyInput = document.getElementById('vapidPublicKeyInput');
-      if (keyInput) keyInput.value = state.vapidPublicKey || '';
-
-      const badge = document.getElementById('pushSubBadge');
-      const linkBtn = document.getElementById('linkPushDeviceBtn');
-      const unlinkBtn = document.getElementById('unlinkPushDeviceBtn');
-      if (badge) {
-        if (state.hasPushSub) {
-          badge.textContent = mode === 'off' ? 'MUTED' : 'LINKED';
-          badge.style.background = mode === 'off' ? 'rgba(148,163,184,0.14)' : 'var(--accent-open-bg)';
-          badge.style.color = mode === 'off' ? 'var(--text-secondary)' : '#34d399';
-        } else {
-          badge.textContent = 'NOT LINKED';
-          badge.style.background = 'rgba(148,163,184,0.14)';
-          badge.style.color = 'var(--text-secondary)';
-        }
-      }
-      if (linkBtn) linkBtn.textContent = state.hasPushSub ? 'Re-Link Device' : 'Enable on This Device';
-      if (unlinkBtn) unlinkBtn.style.display = state.hasPushSub ? 'inline-block' : 'none';
+      showToast('Removed block');
+      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
     }
 
     function setPushMode(mode) {
@@ -2538,25 +2409,86 @@
       saveState();
       renderPushSettingsControls();
       apiPostSync({ action: 'savePushMode', mode: mode });
-      const labels = { all: 'All Blocks', busy: 'Busy Blocks Only', off: 'Off' };
-      showToast('Native Push: ' + (labels[mode] || mode));
+      showToast('Push alerts: ' + mode.toUpperCase());
     }
 
     function saveVapidPublicKey(val) {
-      state.vapidPublicKey = String(val || '').trim();
+      state.vapidPublicKey = (val || '').trim();
       saveState();
     }
 
     function setPushStatusNote(msg) {
-      const note = document.getElementById('pushStatusNote');
-      if (!note) return;
-      if (!msg) {
-        note.style.display = 'none';
-        note.textContent = '';
-      } else {
-        note.style.display = 'block';
-        note.textContent = msg;
+      const el = document.getElementById('pushStatusNote');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = msg ? 'block' : 'none';
+    }
+
+    function renderDiscordModeButtons() {
+      // Kept for backward compatibility with apiGetSync payload
+    }
+
+    function renderPushSettingsControls() {
+      const mode = state.pushMode || 'all';
+      const allBtn = document.getElementById('pushModeAll');
+      const busyBtn = document.getElementById('pushModeBusy');
+      const offBtn = document.getElementById('pushModeOff');
+      if (allBtn) allBtn.classList.toggle('active', mode === 'all');
+      if (busyBtn) busyBtn.classList.toggle('active', mode === 'busy');
+      if (offBtn) offBtn.classList.toggle('active', mode === 'off');
+
+      const keyInput = document.getElementById('vapidPublicKeyInput');
+      if (keyInput && state.vapidPublicKey && !keyInput.value) {
+        keyInput.value = state.vapidPublicKey;
       }
+
+      const badge = document.getElementById('pushSubBadge');
+      const unlinkBtn = document.getElementById('unlinkPushDeviceBtn');
+      const localLinked = !!localStorage.getItem('workhub_last_push_endpoint');
+      const count = typeof state.pushDeviceCount === 'number' ? state.pushDeviceCount : (state.hasPushSub ? 1 : 0);
+
+      if (badge) {
+        if (localLinked && count > 0) {
+          badge.textContent = count > 1 ? ('LINKED (' + count + ' DEVICES)') : 'LINKED';
+          badge.style.background = 'rgba(16, 185, 129, 0.16)';
+          badge.style.color = '#34d399';
+        } else if (count > 0) {
+          badge.textContent = count + ' OTHER DEVICE' + (count === 1 ? '' : 'S');
+          badge.style.background = 'rgba(56, 189, 248, 0.16)';
+          badge.style.color = '#7dd3fc';
+        } else {
+          badge.textContent = 'NOT LINKED';
+          badge.style.background = 'rgba(148, 163, 184, 0.14)';
+          badge.style.color = 'var(--text-secondary)';
+        }
+      }
+      if (unlinkBtn) {
+        unlinkBtn.style.display = (localLinked || state.hasPushSub) ? 'inline-flex' : 'none';
+      }
+    }
+
+    function openRoutineModal() {
+      const benchBtn = document.getElementById('smartBenchToggleBtn');
+      if (benchBtn) {
+        const isOn = state.smartBenchFlex !== false;
+        benchBtn.textContent = isOn ? 'ON' : 'OFF';
+        benchBtn.style.color = isOn ? '#34d399' : 'var(--text-secondary)';
+        benchBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
+      }
+      renderCalendarModeButtons();
+      renderPushSettingsControls();
+      renderRoutineEditor();
+      document.getElementById('routineModal').classList.add('open');
+    }
+
+    function toggleRoutineEditorAccordion() {
+      const body = document.getElementById('routineEditorBody');
+      const chev = document.getElementById('routineEditorChevron');
+      if (!body) return;
+      const isOpen = body.style.display !== 'none';
+      body.style.display = isOpen ? 'none' : 'block';
+      if (chev) chev.textContent = isOpen ? '▼ Edit Blocks' : '▲ Hide Blocks';
+      if (!isOpen) renderRoutineEditor();
     }
 
     function urlBase64ToUint8Array(base64String) {
@@ -2603,9 +2535,10 @@
         }
         localStorage.setItem('workhub_last_push_endpoint', sub.toJSON().endpoint);
         state.hasPushSub = true;
+        state.pushDeviceCount = Math.max(1, (state.pushDeviceCount || 0) + 1);
         saveState();
         renderPushSettingsControls();
-        setPushStatusNote('Device registered! Tap "Test Push" to verify delivery.');
+        setPushStatusNote('Device registered! Tap "Test Push" to verify delivery across linked devices.');
         showToast('Device linked for Native Push');
       } catch (err) {
         setPushStatusNote('Error: ' + err.message);
@@ -2614,17 +2547,22 @@
 
     async function disableNativePushOnDevice() {
       try {
+        let removedEndpoint = localStorage.getItem('workhub_last_push_endpoint') || '';
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.ready;
           const sub = await reg.pushManager.getSubscription();
-          if (sub) await sub.unsubscribe();
+          if (sub) {
+            removedEndpoint = sub.toJSON().endpoint || removedEndpoint;
+            await sub.unsubscribe();
+          }
         }
-        await apiPostSync({ action: 'savePushSubscription', subscription: null });
+        await apiPostSync({ action: 'savePushSubscription', endpoint: removedEndpoint || null });
         localStorage.removeItem('workhub_last_push_endpoint');
-        state.hasPushSub = false;
+        state.pushDeviceCount = Math.max(0, (state.pushDeviceCount || 1) - 1);
+        state.hasPushSub = state.pushDeviceCount > 0;
         saveState();
         renderPushSettingsControls();
-        setPushStatusNote('Device push subscription removed.');
+        setPushStatusNote('This device was unlinked (other linked devices remain active).');
       } catch (err) {
         setPushStatusNote('Error unlinking: ' + err.message);
       }
@@ -2897,6 +2835,7 @@
           if (Array.isArray(data.sales)) state.sales = data.sales;
           if (Array.isArray(data.repairs)) state.repairs = data.repairs;
           if (Array.isArray(data.socialAgenda)) state.socialAgenda = data.socialAgenda;
+          if (Array.isArray(data.socialIdeas)) state.socialIdeas = data.socialIdeas;
           if (data.oneOffHolds && typeof data.oneOffHolds === 'object') {
             state.oneOffHolds = migrateLegacyDayHoldsToDates(data.oneOffHolds);
           }
@@ -2917,6 +2856,9 @@
           }
           if (typeof data.hasPushSub === 'boolean') {
             state.hasPushSub = data.hasPushSub;
+          }
+          if (typeof data.pushDeviceCount === 'number') {
+            state.pushDeviceCount = data.pushDeviceCount;
           }
           renderPushSettingsControls();
           autoHealPushSubscription();
@@ -3002,23 +2944,36 @@
             );
           }).join('');
 
-      const ideaRows = (state.socialIdeas || []).map(function(idea) {
-        const promoteBtn = !idea.used
-          ? '<button type="button" class="check-tag" style="border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; cursor:pointer;" onclick="event.stopPropagation(); promoteIdeaToAgenda(\'' + idea.id + '\')">→ Agenda</button>'
-          : '';
-        return (
-          '<div class="check-row" onclick="toggleSocialIdea(\'' + idea.id + '\')">' +
-            '<div class="check-left">' +
-              '<span class="circle-check' + (idea.used ? ' checked' : '') + '">' + (idea.used ? '✓' : '') + '</span>' +
-              '<span class="check-label' + (idea.used ? ' done' : '') + '">' + escapeHtml(idea.text) + '</span>' +
-            '</div>' +
-            '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
-              promoteBtn +
-              '<span class="check-tag">' + escapeHtml(idea.tag) + '</span>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
+      const ideaRows = (state.socialIdeas || []).length === 0
+        ? '<div style="font-size:12px; color:var(--text-muted); padding:2px 0;">Idea vault is empty.</div>'
+        : (state.socialIdeas || []).map(function(idea) {
+            const promoteBtn = !idea.used
+              ? '<button type="button" class="check-tag" style="border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; cursor:pointer;" onclick="event.stopPropagation(); promoteIdeaToAgenda(\'' + idea.id + '\')">→ Agenda</button>'
+              : '';
+            return (
+              '<div class="check-row" onclick="toggleSocialIdea(\'' + idea.id + '\')">' +
+                '<div class="check-left">' +
+                  '<span class="circle-check' + (idea.used ? ' checked' : '') + '">' + (idea.used ? '✓' : '') + '</span>' +
+                  '<span class="check-label' + (idea.used ? ' done' : '') + '">' + escapeHtml(idea.text) + '</span>' +
+                '</div>' +
+                '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+                  promoteBtn +
+                  '<span class="check-tag">' + escapeHtml(idea.tag) + '</span>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+      const tabIdeaVaultHtml =
+        '<div style="margin-top:2px;">' +
+          '<button type="button" class="accordion-chip' + (isIdeaVaultExpanded ? ' open' : '') + '" style="border-color:rgba(56,189,248,0.28); color:#7dd3fc;" onclick="toggleIdeaVault()">' +
+            '<span class="accordion-arrow">▼</span>' +
+            '<span>Idea Vault (' + unusedIdeas.length + ')</span>' +
+          '</button>' +
+          (isIdeaVaultExpanded
+            ? '<div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">' + ideaRows + '</div>'
+            : '') +
+        '</div>';
 
       host.innerHTML =
         '<section class="queue-panel">' +
@@ -3051,9 +3006,7 @@
             '<span class="queue-count-badge" style="color:#7dd3fc; background:var(--accent-social-bg);">' + openAgenda.length + ' Open</span>' +
           '</div>' +
           agendaRows +
-          (ideaRows
-            ? '<div style="font-size:10px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-muted); margin-top:4px;">Idea Vault (' + unusedIdeas.length + ')</div>' + ideaRows
-            : '') +
+          tabIdeaVaultHtml +
           '<div class="inline-add-row">' +
             '<input type="text" class="inline-input" id="tabSocialInput" placeholder="Add post or video idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'tabSocialInput\')" />' +
             '<button type="button" class="inline-add-btn" style="border-color:rgba(56,189,248,0.4); color:#7dd3fc;" onclick="addSocialAgendaItem(\'tabSocialInput\')">+ Agenda</button>' +
@@ -3264,10 +3217,15 @@
               '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'social\')">Close</button>' +
             '</div>' +
             '<div style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:#7dd3fc; margin-bottom:6px;">Upcoming Agenda (' + getOpenSocialAgenda().length + ' Open)</div>' +
-            '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">' + agendaHtml + '</div>' +
-            '<div style="border-top:1px solid var(--border-subtle); padding-top:9px; margin-top:4px;">' +
-              '<div style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-secondary); margin-bottom:6px;">Idea Vault (' + getUnusedIdeas().length + ')</div>' +
-              '<div style="display:flex; flex-direction:column; gap:6px;">' + ideasHtml + '</div>' +
+            '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:9px;">' + agendaHtml + '</div>' +
+            '<div>' +
+              '<button type="button" class="accordion-chip' + (isIdeaVaultExpanded ? ' open' : '') + '" style="border-color:rgba(56,189,248,0.28); color:#7dd3fc;" onclick="toggleIdeaVault()">' +
+                '<span class="accordion-arrow">▼</span>' +
+                '<span>Idea Vault (' + getUnusedIdeas().length + ')</span>' +
+              '</button>' +
+              (isIdeaVaultExpanded
+                ? '<div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">' + ideasHtml + '</div>'
+                : '') +
             '</div>' +
             '<div class="inline-add-row" style="margin-top:9px;">' +
               '<input type="text" class="inline-input" id="topSocialInput" placeholder="Add social post or hook idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'topSocialInput\')" />' +
