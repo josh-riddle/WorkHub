@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workhub-shell-v11';
+const CACHE_NAME = 'workhub-shell-v12';
 const SYNC_URL = 'https://script.google.com/macros/s/AKfycbwckwMCH3fYTmlx1npocd2HX7nTy84JP_RJbTyBdrbh7R3O3bkNWILtOkY35d9doCPp/exec';
 const SHELL_ASSETS = [
   './',
@@ -143,6 +143,7 @@ self.addEventListener('pushsubscriptionchange', function(event) {
           null;
         if (!appServerKey) return;
 
+        const oldEndpoint = event.oldSubscription ? event.oldSubscription.endpoint : null;
         const newSub = await self.registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: appServerKey
@@ -153,7 +154,8 @@ self.addEventListener('pushsubscriptionchange', function(event) {
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'savePushSubscription',
-            subscription: newSub.toJSON()
+            subscription: newSub.toJSON(),
+            oldEndpoint: oldEndpoint
           })
         });
       } catch (err) {
