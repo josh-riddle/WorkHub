@@ -1482,6 +1482,25 @@
         </div>
       </div>
 
+      <!-- Discord Webhook Alerts (5m Ahead) -->
+      <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:#e2e8f0;">Discord Webhook Alerts (5m Ahead)</div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Send schedule nudges to your private Discord channel</div>
+          </div>
+          <div style="display:inline-flex; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px; padding:2px; flex-shrink:0;">
+            <button type="button" id="discordModeAll" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('all')">All</button>
+            <button type="button" id="discordModeBusy" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('busy')">Busy</button>
+            <button type="button" id="discordModeOff" class="view-btn" style="padding:4px 8px; font-size:11px;" onclick="setDiscordMode('off')">Off</button>
+          </div>
+        </div>
+        <div style="margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="font-size:10.5px; color:var(--text-muted);">Uses DISCORD_WEBHOOK_URL in Script Properties</span>
+          <button type="button" class="drawer-close" onclick="triggerTestNotification('discord')">Test Discord</button>
+        </div>
+      </div>
+
       <!-- Native Web Push Preference -->
       <div style="background:var(--bg-canvas); border:1px solid var(--border-subtle); border-radius:11px; padding:10px 11px; margin-bottom:10px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -1504,6 +1523,7 @@
         <div style="margin-top:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <button type="button" id="linkPushDeviceBtn" class="inline-add-btn" style="padding:5px 10px; font-size:11px;" onclick="enableNativePushOnDevice()">Enable on This Device</button>
           <button type="button" id="unlinkPushDeviceBtn" class="drawer-close" style="display:none;" onclick="disableNativePushOnDevice()">Unlink</button>
+          <button type="button" class="drawer-close" onclick="resetAndRelinkCurrentDevice()">Reset & Re-Link</button>
           <button type="button" class="drawer-close" onclick="triggerTestNotification('push')">Test Push</button>
         </div>
         <div id="pushStatusNote" style="display:none; font-size:11px; color:#7dd3fc; margin-top:6px;"></div>
@@ -2302,7 +2322,7 @@
 
       blocks.forEach(function(b) {
         if (b.completable) {
-          const isDone = !!state.completed[b.id];
+          const isDone = isToday && !!state.completed[b.id];
           if (isDone) doneCount++;
           items.push({
             type: 'block',
@@ -2462,6 +2482,14 @@
       apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
     }
 
+    function setDiscordMode(mode) {
+      state.discordMode = mode;
+      saveState();
+      renderDiscordModeButtons();
+      apiPostSync({ action: 'saveDiscordMode', mode: mode });
+      showToast('Discord alerts: ' + mode.toUpperCase());
+    }
+
     function setPushMode(mode) {
       state.pushMode = mode;
       saveState();
@@ -2483,7 +2511,13 @@
     }
 
     function renderDiscordModeButtons() {
-      // Kept for backward compatibility with apiGetSync payload
+      const mode = state.discordMode || 'all';
+      const allBtn = document.getElementById('discordModeAll');
+      const busyBtn = document.getElementById('discordModeBusy');
+      const offBtn = document.getElementById('discordModeOff');
+      if (allBtn) allBtn.classList.toggle('active', mode === 'all');
+      if (busyBtn) busyBtn.classList.toggle('active', mode === 'busy');
+      if (offBtn) offBtn.classList.toggle('active', mode === 'off');
     }
 
     function renderPushSettingsControls() {
@@ -2534,6 +2568,7 @@
         benchBtn.style.borderColor = isOn ? 'var(--accent-open-border)' : 'var(--border-subtle)';
       }
       renderCalendarModeButtons();
+      renderDiscordModeButtons();
       renderPushSettingsControls();
       renderRoutineEditor();
       document.getElementById('routineModal').classList.add('open');
@@ -2578,6 +2613,59 @@
           return;
         }
         const reg = await navigator.serviceWorker.ready;
+        let oldEndpoint = localStorage.getItem('workhub_last_push_endpoint') || '';
+        let sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          oldEndpoint = sub.toJSON().endpoint || oldEndpoint;
+          await sub.unsubscribe();
+        }
+
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(key)
+        });
+
+        const resp = await apiPostSync({
+          action: 'savePushSubscription',
+          subscription: sub.toJSON(),
+          oldEndpoint: oldEndpoint
+        });
+        if (resp && resp.ok === false) {
+          setPushStatusNote('Apps Script error: ' + (resp.error || 'Unknown error'));
+          return;
+        }
+        localStorage.setItem('workhub_last_push_endpoint', sub.toJSON().endpoint);
+        state.hasPushSub = true;
+        state.pushDeviceCount = (resp && typeof resp.pushDeviceCount === 'number')
+          ? resp.pushDeviceCount
+          : Math.max(1, state.pushDeviceCount || 1);
+        saveState();
+        renderPushSettingsControls();
+        setPushStatusNote('Device registered! Tap "Test Push" to verify delivery.');
+        showToast('Device linked for Native Push');
+      } catch (err) {
+        setPushStatusNote('Error: ' + err.message);
+      }
+    }
+
+    async function resetAndRelinkCurrentDevice() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        setPushStatusNote('Push notifications are not supported in this browser.');
+        return;
+      }
+      const key = (state.vapidPublicKey || '').trim();
+      if (key.length < 20) {
+        setPushStatusNote('Paste your VAPID Public Key in the box above first.');
+        return;
+      }
+      try {
+        setPushStatusNote('Clearing stale device slots & re-linking this device...');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          setPushStatusNote('Permission blocked. Enable notifications in device settings.');
+          return;
+        }
+        const reg = await navigator.serviceWorker.ready;
         let sub = await reg.pushManager.getSubscription();
         if (sub) await sub.unsubscribe();
 
@@ -2586,18 +2674,22 @@
           applicationServerKey: urlBase64ToUint8Array(key)
         });
 
-        const resp = await apiPostSync({ action: 'savePushSubscription', subscription: sub.toJSON() });
+        const resp = await apiPostSync({
+          action: 'savePushSubscription',
+          clearAll: true,
+          subscription: sub.toJSON()
+        });
         if (resp && resp.ok === false) {
           setPushStatusNote('Apps Script error: ' + (resp.error || 'Unknown error'));
           return;
         }
         localStorage.setItem('workhub_last_push_endpoint', sub.toJSON().endpoint);
         state.hasPushSub = true;
-        state.pushDeviceCount = Math.max(1, (state.pushDeviceCount || 0) + 1);
+        state.pushDeviceCount = (resp && typeof resp.pushDeviceCount === 'number') ? resp.pushDeviceCount : 1;
         saveState();
         renderPushSettingsControls();
-        setPushStatusNote('Device registered! Tap "Test Push" to verify delivery across linked devices.');
-        showToast('Device linked for Native Push');
+        setPushStatusNote('✓ Stale slots cleared! Only this device is linked (re-tap "Enable" on your 2nd device).');
+        showToast('Cleared stale slots & re-linked');
       } catch (err) {
         setPushStatusNote('Error: ' + err.message);
       }
@@ -2614,13 +2706,15 @@
             await sub.unsubscribe();
           }
         }
-        await apiPostSync({ action: 'savePushSubscription', endpoint: removedEndpoint || null });
+        const resp = await apiPostSync({ action: 'savePushSubscription', endpoint: removedEndpoint || null });
         localStorage.removeItem('workhub_last_push_endpoint');
-        state.pushDeviceCount = Math.max(0, (state.pushDeviceCount || 1) - 1);
+        state.pushDeviceCount = (resp && typeof resp.pushDeviceCount === 'number')
+          ? resp.pushDeviceCount
+          : Math.max(0, (state.pushDeviceCount || 1) - 1);
         state.hasPushSub = state.pushDeviceCount > 0;
         saveState();
         renderPushSettingsControls();
-        setPushStatusNote('This device was unlinked (other linked devices remain active).');
+        setPushStatusNote('This device was unlinked.');
       } catch (err) {
         setPushStatusNote('Error unlinking: ' + err.message);
       }
@@ -2649,11 +2743,15 @@
         if (!state.hasPushSub || currentJson.endpoint !== lastSyncedEndpoint) {
           const resp = await apiPostSync({
             action: 'savePushSubscription',
-            subscription: currentJson
+            subscription: currentJson,
+            oldEndpoint: lastSyncedEndpoint
           });
           if (resp && resp.ok !== false) {
             localStorage.setItem('workhub_last_push_endpoint', currentJson.endpoint);
             state.hasPushSub = true;
+            if (typeof resp.pushDeviceCount === 'number') {
+              state.pushDeviceCount = resp.pushDeviceCount;
+            }
             saveState();
             renderPushSettingsControls();
           }
@@ -2894,6 +2992,10 @@
           if (Array.isArray(data.repairs)) state.repairs = data.repairs;
           if (Array.isArray(data.socialAgenda)) state.socialAgenda = data.socialAgenda;
           if (Array.isArray(data.socialIdeas)) state.socialIdeas = data.socialIdeas;
+          if (data.completed && typeof data.completed === 'object') {
+            state.completedDate = data.date || getRealTodayDateKey();
+            state.completed = data.completed;
+          }
           if (data.oneOffHolds && typeof data.oneOffHolds === 'object') {
             state.oneOffHolds = migrateLegacyDayHoldsToDates(data.oneOffHolds);
           }
@@ -3348,7 +3450,7 @@
         let displayTitleHtml = escapeHtml(b.title);
         let displaySub = b.sub;
         let clampSub = false;
-        let isCompleted = !!state.completed[b.id];
+        let isCompleted = isViewingToday && !!state.completed[b.id];
         let isAccordion = false;
         let accordionChip = '';
         const isExpanded = !!state.expandedInline[b.id];
@@ -3446,7 +3548,7 @@
         }
 
         let topRightControlHtml = '';
-        if (b.completable) {
+        if (b.completable && isViewingToday) {
           const doneTs = state.completed[b.id];
           topRightControlHtml =
             '<button type="button" class="tap-complete-btn' + (doneTs ? ' done' : '') + '" onclick="event.stopPropagation(); toggleBlockComplete(\'' + b.id + '\')">' +
@@ -3707,7 +3809,10 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('./sw.js').catch(function() {});
+        navigator.serviceWorker.register('./sw.js').then(function(reg) {
+          reg.update().catch(function() {});
+          autoHealPushSubscription();
+        }).catch(function() {});
       });
     }
   </script>
