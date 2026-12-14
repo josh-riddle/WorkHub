@@ -211,6 +211,10 @@
       display: none;
     }
 
+    .brand-clock {
+      display: none;
+    }
+
     /* Row 2: Status Pills */
     .header-row-2 {
       display: flex;
@@ -1194,6 +1198,27 @@
         border: 1px solid var(--border-subtle);
       }
 
+      .brand-clock {
+        display: inline-flex;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #cbd5e1;
+        padding: 3px 9px;
+        border-radius: 7px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .brand-clock:hover {
+        border-color: var(--border-strong);
+        color: #f8fafc;
+      }
+
       .fullscreen-btn {
         display: inline-flex;
       }
@@ -1319,6 +1344,7 @@
           </svg>
           <span class="brand-title">WorkHub</span>
           <span class="brand-date" id="headerDateText">12/11</span>
+          <span class="brand-clock" id="headerClockText" onclick="jumpToNow()" title="Jump to Today / Now">10:20 PM</span>
         </div>
 
         <div class="view-toggle">
@@ -1771,6 +1797,15 @@
       window._toastTimer = setTimeout(function() {
         el.classList.remove('show');
       }, 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function minsToTimeStr(mins) {
@@ -2258,6 +2293,8 @@
 
     function getCombinedProgressForDay(dateKey) {
       const blocks = getEffectiveDayBlocks(dateKey);
+      const todayKey = getRealTodayDateKey();
+      const isToday = (dateKey === todayKey);
       const items = [];
       let doneCount = 0;
 
@@ -2268,15 +2305,31 @@
           items.push({
             type: 'block',
             id: b.id,
-            title: b.title.replace(/^BUSY:\s*/i, ''),
+            title: b.title.replace(/^(BUSY|OPEN|HOLD):\s*/i, ''),
             tag: minsToTimeStr(b.start),
             done: isDone
           });
         }
       });
 
-      if (dateKey === getRealTodayDateKey()) {
+      function matchesSelectedDate(itemDueDate, isDueTodayOrPast, isDone, includeUndated) {
+        if (isDone) {
+          if (itemDueDate) {
+            return isToday ? itemDueDate <= todayKey : itemDueDate === dateKey;
+          }
+          return isToday && !!isDueTodayOrPast;
+        }
+        // Unchecked items due on or before the viewed day carry forward automatically
+        if (itemDueDate) {
+          return itemDueDate <= dateKey;
+        }
+        if (isDueTodayOrPast) return true;
+        return !!includeUndated;
+      }
+
+      if (dateKey >= todayKey) {
         (state.sales || []).forEach(function(s) {
+          if (!matchesSelectedDate(s.dueDate, s.isDueTodayOrPast, !!s.done, false)) return;
           if (s.done) doneCount++;
           items.push({
             type: 'sales',
@@ -2292,6 +2345,8 @@
         });
 
         (state.repairs || []).forEach(function(r) {
+          // Unchecked bench work orders (and any repairs due on or before this day) carry forward
+          if (!matchesSelectedDate(r.dueDate, r.isDueTodayOrPast, !!r.done, true)) return;
           if (r.done) doneCount++;
           items.push({
             type: 'repair',
@@ -2304,6 +2359,7 @@
         });
 
         (state.socialAgenda || []).forEach(function(a) {
+          if (!matchesSelectedDate(a.dueDate, a.isDueTodayOrPast, !!a.done, false)) return;
           if (a.done) doneCount++;
           items.push({
             type: 'social',
@@ -2893,6 +2949,11 @@
       headerDateEl.textContent = formatShortMD(dObj);
       const offset = (state.calendarMode === 'stepper' && typeof state.weekOffset === 'number') ? state.weekOffset : 0;
       headerDateEl.style.color = offset > 0 ? '#d8b4fe' : (offset < 0 ? 'var(--text-muted)' : 'var(--text-secondary)');
+
+      const headerClockEl = document.getElementById('headerClockText');
+      if (headerClockEl) {
+        headerClockEl.textContent = minsToTimeStr(getRealNowMinutes());
+      }
 
       document.getElementById('btnTodayView').classList.toggle('active', state.viewMode === 'today');
       document.getElementById('btnGridView').classList.toggle('active', state.viewMode === 'grid');
@@ -3611,27 +3672,36 @@
         '</div>';
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // Boot & Live 30-Second Clock Ticker
+    // Boot & Live Exact-Minute Clock Ticker
     render();
     apiGetSync();
 
-    setInterval(function() {
-      if (!isManualClockOverride) {
-        const nowMins = getRealNowMinutes();
-        if (nowMins !== state.simMinutes) {
-          state.simMinutes = nowMins;
-          render();
+    (function startExactMinuteClock() {
+      function tickClock() {
+        if (!isManualClockOverride) {
+          const nowMins = getRealNowMinutes();
+          if (nowMins !== state.simMinutes) {
+            state.simMinutes = nowMins;
+            render();
+          }
         }
+        const msUntilNextMinute = (60 - new Date().getSeconds()) * 1000 + 25;
+        setTimeout(tickClock, msUntilNextMinute);
       }
-    }, 30000);
+
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden && !isManualClockOverride) {
+          const nowMins = getRealNowMinutes();
+          if (nowMins !== state.simMinutes) {
+            state.simMinutes = nowMins;
+            render();
+          }
+        }
+      });
+
+      const initialDelay = (60 - new Date().getSeconds()) * 1000 + 25;
+      setTimeout(tickClock, initialDelay);
+    })();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
