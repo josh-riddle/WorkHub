@@ -3046,7 +3046,9 @@
           const afterSnap = getSyncFingerprint();
           if (afterSnap !== beforeSnap || !isBackgroundPoll) {
             saveState();
-            render();
+            if (!isUserTyping()) {
+              render();
+            }
           }
           if (isManual) showToast('Synced with Google Workspace');
         })
@@ -3798,6 +3800,13 @@
     }
 
     // Boot & Live Exact-Minute Clock Ticker
+    function isUserTyping() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    }
+
     render();
     apiGetSync(false, false);
 
@@ -3807,7 +3816,9 @@
           const nowMins = getRealNowMinutes();
           if (nowMins !== state.simMinutes) {
             state.simMinutes = nowMins;
-            render();
+            if (!isUserTyping()) {
+              render();
+            }
           }
         }
         const msUntilNextMinute = (60 - new Date().getSeconds()) * 1000 + 25;
@@ -3819,7 +3830,9 @@
           const nowMins = getRealNowMinutes();
           if (nowMins !== state.simMinutes) {
             state.simMinutes = nowMins;
-            render();
+            if (!isUserTyping()) {
+              render();
+            }
           }
           apiGetSync(false, true);
         }
@@ -3831,9 +3844,7 @@
 
     // Lightweight 45s background sync (diff-checked so render() only fires if data changed)
     setInterval(function() {
-      if (document.hidden) return;
-      const activeTag = document.activeElement && document.activeElement.tagName;
-      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+      if (document.hidden || isUserTyping()) return;
       apiGetSync(false, true);
     }, 45000);
   </script>
