@@ -393,6 +393,9 @@
       padding: 12px;
       margin-top: 2px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-drawer.animate-open {
       animation: slideDown 0.16s ease-out;
     }
 
@@ -1593,6 +1596,10 @@
     const STORAGE_KEY = 'workhub_state_v4';
     const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwckwMCH3fYTmlx1npocd2HX7nTy84JP_RJbTyBdrbh7R3O3bkNWILtOkY35d9doCPp/exec';
     let lastSyncTimeStr = null;
+    let lastTopDrawerHtml = null;
+    let lastTopDrawerName = null;
+    let lastTopDrawerDateKey = null;
+    let lastTabletQueuesHtml = null;
 
     function getSyncUrl() {
       return DEFAULT_SYNC_URL;
@@ -2089,7 +2096,7 @@
       render();
       showToast('Added Sales Follow-Up');
       apiPostSync({ action: 'addSales', title: title, dueIso: new Date().toISOString() }).then(function() {
-        apiGetSync(false);
+        apiGetSync(false, false);
       });
     }
 
@@ -2118,7 +2125,7 @@
       render();
       showToast('Added Repair Work Order');
       apiPostSync({ action: 'addRepair', title: title }).then(function() {
-        apiGetSync(false);
+        apiGetSync(false, false);
       });
     }
 
@@ -2159,7 +2166,7 @@
       render();
       showToast('Added to Social Agenda (' + target.dueLabel + ')');
       apiPostSync({ action: 'addSocial', title: text, isAgenda: true, dueIso: target.dueIso }).then(function() {
-        apiGetSync(false);
+        apiGetSync(false, false);
       });
     }
 
@@ -2178,7 +2185,7 @@
       render();
       showToast('Added to Idea Vault');
       apiPostSync({ action: 'addSocial', title: text, isAgenda: false }).then(function() {
-        apiGetSync(false);
+        apiGetSync(false, false);
       });
     }
 
@@ -2230,7 +2237,7 @@
       render();
       showToast('Promoted to Social Agenda (' + target.dueLabel + ')');
       apiPostSync({ action: 'promoteSocialIdea', id: id, dueIso: target.dueIso }).then(function() {
-        apiGetSync(false);
+        apiGetSync(false, false);
       });
     }
 
@@ -2374,7 +2381,6 @@
           }
           return isToday && !!isDueTodayOrPast;
         }
-        // Unchecked items due on or before the viewed day carry forward automatically
         if (itemDueDate) {
           return itemDueDate <= dateKey;
         }
@@ -2788,9 +2794,7 @@
             renderPushSettingsControls();
           }
         }
-      } catch (e) {
-        // Silent fail; manual re-link remains available in Settings
-      }
+      } catch (e) {}
     }
 
     async function triggerTestNotification(channel) {
@@ -2819,7 +2823,7 @@
 
     function manualSyncNow() {
       showToast('Syncing & sorting tasks...');
-      apiGetSync(true);
+      apiGetSync(true, false);
     }
 
     function exportPwaPngIcons() {
@@ -3072,7 +3076,9 @@
             state.pushDeviceCount = data.pushDeviceCount;
           }
           renderPushSettingsControls();
-          autoHealPushSubscription();
+          if (!isBackgroundPoll) {
+            autoHealPushSubscription();
+          }
           lastSyncTimeStr = minsToTimeStr(getRealNowMinutes());
           const note = document.getElementById('syncStatusNote');
           if (note) note.textContent = 'Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks';
@@ -3196,7 +3202,7 @@
             : '') +
         '</div>';
 
-      host.innerHTML =
+      const nextHtml =
         '<section class="queue-panel">' +
           '<div class="queue-panel-head">' +
             '<div class="queue-panel-title" style="color:#6ee7b7;">' + ICONS.sales + '<span>TARPLEY: Sales Follow-Ups</span></div>' +
@@ -3234,6 +3240,10 @@
             '<button type="button" class="inline-add-btn" onclick="addSocialIdea(\'tabSocialInput\')">+ Idea</button>' +
           '</div>' +
         '</section>';
+
+      if (nextHtml === lastTabletQueuesHtml) return;
+      lastTabletQueuesHtml = nextHtml;
+      host.innerHTML = nextHtml;
     }
 
     function renderHeaderPillsAndStrip() {
@@ -3298,9 +3308,16 @@
     function renderTopDrawer() {
       const host = document.getElementById('topDrawerHost');
       if (!state.openTopDrawer) {
-        host.innerHTML = '';
+        if (lastTopDrawerHtml !== '') {
+          host.innerHTML = '';
+          lastTopDrawerHtml = '';
+          lastTopDrawerName = null;
+          lastTopDrawerDateKey = null;
+        }
         return;
       }
+
+      let innerContent = '';
 
       if (state.openTopDrawer === 'done') {
         const prog = getCombinedProgressForDay(state.selectedDateKey);
@@ -3346,14 +3363,12 @@
               );
             }).join('');
 
-        host.innerHTML =
-          '<div class="top-drawer">' +
-            '<div class="drawer-header">' +
-              '<div class="drawer-title">' + ICONS.circleCheck + '<span>' + selDayLabel + ' Combined Checklist (' + prog.doneCount + '/' + prog.totalCount + ')</span></div>' +
-              '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'done\')">Close</button>' +
-            '</div>' +
-            '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
-          '</div>';
+        innerContent =
+          '<div class="drawer-header">' +
+            '<div class="drawer-title">' + ICONS.circleCheck + '<span>' + selDayLabel + ' Combined Checklist (' + prog.doneCount + '/' + prog.totalCount + ')</span></div>' +
+            '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'done\')">Close</button>' +
+          '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>';
       } else if (state.openTopDrawer === 'sales') {
         const rowsHtml = (state.sales || []).length === 0
           ? '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">No active sales follow-ups.</div>'
@@ -3361,17 +3376,15 @@
               return renderSalesChecklistRow(s, 'sales', s.due || 'Follow-up', false);
             }).join('');
 
-        host.innerHTML =
-          '<div class="top-drawer">' +
-            '<div class="drawer-header">' +
-              '<div class="drawer-title" style="color:#6ee7b7;">' + ICONS.sales + '<span>TARPLEY: Sales Follow-Ups</span></div>' +
-              '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'sales\')">Close</button>' +
-            '</div>' +
-            '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
-            '<div class="inline-add-row">' +
-              '<input type="text" class="inline-input" id="topSalesInput" placeholder="Add quote, callback, or customer follow-up..." onkeydown="if(event.key===\'Enter\') addSalesItem(\'topSalesInput\')" />' +
-              '<button type="button" class="inline-add-btn" onclick="addSalesItem(\'topSalesInput\')">Add</button>' +
-            '</div>' +
+        innerContent =
+          '<div class="drawer-header">' +
+            '<div class="drawer-title" style="color:#6ee7b7;">' + ICONS.sales + '<span>TARPLEY: Sales Follow-Ups</span></div>' +
+            '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'sales\')">Close</button>' +
+          '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
+          '<div class="inline-add-row">' +
+            '<input type="text" class="inline-input" id="topSalesInput" placeholder="Add quote, callback, or customer follow-up..." onkeydown="if(event.key===\'Enter\') addSalesItem(\'topSalesInput\')" />' +
+            '<button type="button" class="inline-add-btn" onclick="addSalesItem(\'topSalesInput\')">Add</button>' +
           '</div>';
       } else if (state.openTopDrawer === 'bench') {
         const rowsHtml = (state.repairs || []).length === 0
@@ -3380,17 +3393,15 @@
               return renderRepairChecklistRow(r, 'bench', r.due, false);
             }).join('');
 
-        host.innerHTML =
-          '<div class="top-drawer">' +
-            '<div class="drawer-header">' +
-              '<div class="drawer-title" style="color:#d8b4fe;">' + ICONS.wrench + '<span>TARPLEY: Repairs Queue</span></div>' +
-              '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'bench\')">Close</button>' +
-            '</div>' +
-            '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
-            '<div class="inline-add-row">' +
-              '<input type="text" class="inline-input" id="topRepairInput" placeholder="Add guitar work order..." onkeydown="if(event.key===\'Enter\') addRepairItem(\'topRepairInput\')" />' +
-              '<button type="button" class="inline-add-btn" onclick="addRepairItem(\'topRepairInput\')">Add</button>' +
-            '</div>' +
+        innerContent =
+          '<div class="drawer-header">' +
+            '<div class="drawer-title" style="color:#d8b4fe;">' + ICONS.wrench + '<span>TARPLEY: Repairs Queue</span></div>' +
+            '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'bench\')">Close</button>' +
+          '</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px;">' + rowsHtml + '</div>' +
+          '<div class="inline-add-row">' +
+            '<input type="text" class="inline-input" id="topRepairInput" placeholder="Add guitar work order..." onkeydown="if(event.key===\'Enter\') addRepairItem(\'topRepairInput\')" />' +
+            '<button type="button" class="inline-add-btn" onclick="addRepairItem(\'topRepairInput\')">Add</button>' +
           '</div>';
       } else if (state.openTopDrawer === 'social') {
         const agendaList = state.socialAgenda || [];
@@ -3431,30 +3442,34 @@
               );
             }).join('');
 
-        host.innerHTML =
-          '<div class="top-drawer">' +
-            '<div class="drawer-header">' +
-              '<div class="drawer-title" style="color:#7dd3fc;">' + ICONS.sparkle + '<span>TARPLEY: Social</span></div>' +
-              '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'social\')">Close</button>' +
-            '</div>' +
-            '<div style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:#7dd3fc; margin-bottom:6px;">Upcoming Agenda (' + getOpenSocialAgenda().length + ' Open)</div>' +
-            '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:9px;">' + agendaHtml + '</div>' +
-            '<div>' +
-              '<button type="button" class="accordion-chip' + (isIdeaVaultExpanded ? ' open' : '') + '" style="border-color:rgba(56,189,248,0.28); color:#7dd3fc;" onclick="toggleIdeaVault()">' +
-                '<span class="accordion-arrow">▼</span>' +
-                '<span>Idea Vault (' + getUnusedIdeas().length + ')</span>' +
-              '</button>' +
-              (isIdeaVaultExpanded
-                ? '<div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">' + ideasHtml + '</div>'
-                : '') +
-            '</div>' +
-            '<div class="inline-add-row" style="margin-top:9px;">' +
-              '<input type="text" class="inline-input" id="topSocialInput" placeholder="Add social post or hook idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'topSocialInput\')" />' +
-              '<button type="button" class="inline-add-btn" style="border-color:rgba(56,189,248,0.4); color:#7dd3fc;" onclick="addSocialAgendaItem(\'topSocialInput\')">+ Agenda</button>' +
-              '<button type="button" class="inline-add-btn" onclick="addSocialIdea(\'topSocialInput\')">+ Idea</button>' +
-            '</div>' +
+        innerContent =
+          '<div class="drawer-header">' +
+            '<div class="drawer-title" style="color:#7dd3fc;">' + ICONS.sparkle + '<span>TARPLEY: Social</span></div>' +
+            '<button type="button" class="drawer-close" onclick="toggleTopDrawer(\'social\')">Close</button>' +
+          '</div>' +
+          '<div style="font-size:10.5px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:#7dd3fc; margin-bottom:6px;">Upcoming Agenda (' + getOpenSocialAgenda().length + ' Open)</div>' +
+          '<div style="display:flex; flex-direction:column; gap:6px; margin-bottom:9px;">' + agendaHtml + '</div>' +
+          '<div>' +
+            '<button type="button" class="accordion-chip' + (isIdeaVaultExpanded ? ' open' : '') + '" style="border-color:rgba(56,189,248,0.28); color:#7dd3fc;" onclick="toggleIdeaVault()">' +
+              '<span class="accordion-arrow">▼</span>' +
+              '<span>Idea Vault (' + getUnusedIdeas().length + ')</span>' +
+            '</button>' +
+            (isIdeaVaultExpanded
+              ? '<div style="display:flex; flex-direction:column; gap:6px; margin-top:7px;">' + ideasHtml + '</div>'
+              : '') +
+          '</div>' +
+          '<div class="inline-add-row" style="margin-top:9px;">' +
+            '<input type="text" class="inline-input" id="topSocialInput" placeholder="Add social post or hook idea..." onkeydown="if(event.key===\'Enter\') addSocialIdea(\'topSocialInput\')" />' +
+            '<button type="button" class="inline-add-btn" style="border-color:rgba(56,189,248,0.4); color:#7dd3fc;" onclick="addSocialAgendaItem(\'topSocialInput\')">+ Agenda</button>' +
+            '<button type="button" class="inline-add-btn" onclick="addSocialIdea(\'topSocialInput\')">+ Idea</button>' +
           '</div>';
       }
+      const shouldAnimate = (lastTopDrawerName !== state.openTopDrawer) || (lastTopDrawerDateKey !== state.selectedDateKey);
+      if (innerContent === lastTopDrawerHtml && !shouldAnimate) return;
+      lastTopDrawerHtml = innerContent;
+      lastTopDrawerName = state.openTopDrawer;
+      lastTopDrawerDateKey = state.selectedDateKey;
+      host.innerHTML = '<div class="top-drawer' + (shouldAnimate ? ' animate-open' : '') + '">' + innerContent + '</div>';
     }
 
     function renderTodayView() {
@@ -3715,7 +3730,6 @@
           );
         }
 
-        // Compute side-by-side layout columns for overlapping blocks (e.g., HOLD over uncarved E-Com)
         const visibleBlocks = blocks
           .map(function(b) {
             const clampedStart = Math.max(GRID_START, b.start);
@@ -3729,7 +3743,6 @@
             return a._cStart - b._cStart || a._cEnd - b._cEnd;
           });
 
-        // Group mutually overlapping blocks into clusters and assign columns
         let cluster = [];
         let clusterMaxEnd = -1;
         function finalizeCluster(grp) {
