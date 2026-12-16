@@ -1,6 +1,4 @@
-const CACHE_NAME = 'workhub-shell-v15';
-const SYNC_URL = 'https://script.google.com/macros/s/AKfycbwckwMCH3fYTmlx1npocd2HX7nTy84JP_RJbTyBdrbh7R3O3bkNWILtOkY35d9doCPp/exec';
-
+const CACHE_NAME = 'workhub-shell-v16';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -11,41 +9,43 @@ const SHELL_ASSETS = [
   './badge-96.png'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
-  );
+self.addEventListener('install', function(event) {
   self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    )
+    caches.open(CACHE_NAME).then(function(cache) {
+      return cache.addAll(SHELL_ASSETS).catch(function() {});
+    })
   );
-  self.clients.claim();
 });
 
-// Cache-first for static shell icons/badges (prevents Android Doze stalls during push),
-// Network-first for HTML & Apps Script API calls.
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+self.addEventListener('activate', function(event) {
+  event.waitUntil(
+    caches.keys().then(function(keys) {
+      return Promise.all(
+        keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); })
+      );
+    }).then(function() {
+      return self.clients.claim();
+    })
+  );
+});
 
+// Cache-first for static shell/icons (so Doze push notifications never stall fetching badge-96.png),
+// Network-first for HTML documents & dynamic requests.
+self.addEventListener('fetch', function(event) {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isStaticAsset = /\.(png|svg|json)$/i.test(url.pathname);
+  const isStaticAsset = /\.(png|svg|json|ico|webp)$/i.test(url.pathname);
   if (isStaticAsset) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
+      caches.match(event.request).then(function(cached) {
         if (cached) return cached;
-        return fetch(event.request).then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return response;
+        return fetch(event.request).then(function(resp) {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then(function(cache) { cache.put(event.request, copy); });
+          return resp;
         });
       })
     );
@@ -54,20 +54,47 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     fetch(event.request)
-      .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return response;
+      .then(function(resp) {
+        const copy = resp.clone();
+        caches.open(CACHE_NAME).then(function(cache) {
+          cache.put(event.request, copy);
+        });
+        return resp;
       })
-      .catch(() => caches.match(event.request))
+      .catch(function() {
+        return caches.match(event.request).then(function(cached) {
+          return cached || caches.match('./index.html');
+        });
+      })
   );
 });
 
-// Handle Native Web Push events sent via Cloudflare Worker relay
-self.addEventListener('push', (event) => {
+// Generate colored circle + category-relevant glyph icon matching block category
+function buildCategoryIconDataUrl(cat) {
+  const palette = {
+    open:   { bg: '#064e3b', ring: '#10b981', fg: '#6ee7b7', glyph: '<path d="M34 52 L45 63 L68 39" fill="none" stroke="#6ee7b7" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    ecom:   { bg: '#78350f', ring: '#f59e0b', fg: '#fcd34d', glyph: '<path d="M52 30 H34 V48 L52 66 L70 48 L52 30 Z" fill="none" stroke="#fcd34d" stroke-width="6.5" stroke-linejoin="round"/><circle cx="43" cy="39" r="3" fill="#fcd34d"/>' },
+    repair: { bg: '#4c1d95', ring: '#a855f7', fg: '#e9d5ff', glyph: '<path d="M62 34 A11 11 0 0 0 47 49 L33 63 A4 4 0 0 0 39 69 L53 55 A11 11 0 0 0 68 40 L61 47 L55 41 Z" fill="none" stroke="#e9d5ff" stroke-width="6" stroke-linejoin="round"/>' },
+    social: { bg: '#0c4a6e', ring: '#38bdf8', fg: '#bae6fd', glyph: '<path d="M50 28 L55 43 L70 48 L55 53 L50 68 L45 53 L30 48 L45 43 Z" fill="none" stroke="#bae6fd" stroke-width="6" stroke-linejoin="round"/>' },
+    hold:   { bg: '#881337', ring: '#f43f5e', fg: '#fecdd3', glyph: '<circle cx="50" cy="50" r="18" fill="none" stroke="#fecdd3" stroke-width="6.5"/><path d="M50 39 V50 L58 55" fill="none" stroke="#fecdd3" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    lunch:  { bg: '#1e293b', ring: '#64748b', fg: '#cbd5e1', glyph: '<path d="M35 42 H60 V56 A10 10 0 0 1 50 66 H45 A10 10 0 0 1 35 56 Z M60 45 H66 A5 5 0 0 1 66 55 H60" fill="none" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' }
+  };
+  const p = palette[cat] || palette.open;
+
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">' +
+      '<circle cx="50" cy="50" r="44" fill="' + p.bg + '" stroke="' + p.ring + '" stroke-width="7"/>' +
+      p.glyph +
+    '</svg>';
+
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// Native Web Push Listener
+self.addEventListener('push', function(event) {
   let data = {
-    title: 'WorkHub Schedule Nudge',
-    body: 'Upcoming block starting in 5 minutes.',
+    title: 'WorkHub Schedule Alert',
+    body: 'Upcoming schedule block in 5 minutes.',
     blockCat: 'open',
     tag: 'workhub-nudge'
   };
@@ -81,16 +108,13 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const iconUrl = buildCategoryIconDataUrl(data.blockCat);
-
   const options = {
     body: data.body,
-    icon: iconUrl,
+    icon: buildCategoryIconDataUrl(data.blockCat),
     badge: './badge-96.png',
-    tag: data.tag || ('workhub-' + Date.now()),
+    tag: data.tag || 'workhub-nudge',
     renotify: true,
-    requireInteraction: false,
-    vibrate: [180, 80, 180],
+    vibrate: [180, 90, 180],
     data: { url: './index.html' }
   };
 
@@ -99,74 +123,16 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// Automatically re-sync rotated push subscriptions while locked/backgrounded
-self.addEventListener('pushsubscriptionchange', (event) => {
-  event.waitUntil((async () => {
-    try {
-      const sub = event.newSubscription || (
-        event.oldSubscription && event.oldSubscription.options
-          ? await self.registration.pushManager.subscribe(event.oldSubscription.options)
-          : null
-      );
-      if (!sub) return;
-      await fetch(SYNC_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'savePushSubscription',
-          subscription: sub.toJSON(),
-          oldEndpoint: event.oldSubscription ? event.oldSubscription.endpoint : ''
-        })
-      });
-    } catch (err) {
-      // Will retry on next app open if offline
-    }
-  })());
-});
-
-// Open or focus WorkHub PWA when notification is tapped
-self.addEventListener('notificationclick', (event) => {
+// Open or focus WorkHub when notification is tapped
+self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  const targetUrl = new URL('./index.html', self.location.origin).href;
-
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (let i = 0; i < windowClients.length; i++) {
-        const client = windowClients[i];
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-          return client.focus();
-        }
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
+      for (let i = 0; i < clientList.length; i++) {
+        const client = clientList[i];
+        if ('focus' in client) return client.focus();
       }
-      if (clients.openWindow) {
-        return clients.openWindow(targetUrl);
-      }
+      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
     })
   );
 });
-
-// Generate colored WorkHub SVG icon matching block category
-function buildCategoryIconDataUrl(cat) {
-  const palette = {
-    open:   { c1: '#10b981', c2: '#34d399', c3: '#059669' }, // Emerald Green
-    ecom:   { c1: '#f97316', c2: '#f59e0b', c3: '#fbbf24' }, // Amber Orange
-    repair: { c1: '#9333ea', c2: '#a855f7', c3: '#c084fc' }, // Purple
-    social: { c1: '#0284c7', c2: '#38bdf8', c3: '#7dd3fc' }, // Sky Blue
-    hold:   { c1: '#e11d48', c2: '#f43f5e', c3: '#fb7185' }, // Rose Red
-    lunch:  { c1: '#475569', c2: '#64748b', c3: '#94a3b8' }  // Slate Gray
-  };
-  const p = palette[cat] || palette.open;
-
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">' +
-      '<rect width="100" height="100" rx="22" fill="#090b0f"/>' +
-      '<path d="M16 32 L34 15 H76 C81.5 15 85 18.5 85 24 V32 H16 Z" fill="none" stroke="' + p.c1 + '" stroke-width="8" stroke-linejoin="round"/>' +
-      '<rect x="16" y="32" width="17" height="17" fill="none" stroke="' + p.c2 + '" stroke-width="8"/>' +
-      '<rect x="33" y="32" width="52" height="17" fill="none" stroke="' + p.c2 + '" stroke-width="8"/>' +
-      '<rect x="16" y="49" width="17" height="17" fill="none" stroke="' + p.c2 + '" stroke-width="8"/>' +
-      '<rect x="33" y="49" width="52" height="17" fill="none" stroke="' + p.c2 + '" stroke-width="8"/>' +
-      '<path d="M16 66 H33 V84 H25 C19.5 84 16 80.5 16 75 Z" fill="none" stroke="' + p.c3 + '" stroke-width="8" stroke-linejoin="round"/>' +
-      '<path d="M33 66 H85 V67 L67 84 H33 Z" fill="none" stroke="' + p.c3 + '" stroke-width="8" stroke-linejoin="round"/>' +
-    '</svg>';
-
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-}
