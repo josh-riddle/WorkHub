@@ -2505,7 +2505,7 @@
       saveState();
       render();
       showToast('Added to ' + dk);
-      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
+      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds, removedIds: [] });
     }
 
     function removeOneOffHold(dateKey, holdId) {
@@ -2517,7 +2517,7 @@
       saveState();
       render();
       showToast('Removed block');
-      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds });
+      apiPostSync({ action: 'saveOneOffHolds', oneOffHolds: state.oneOffHolds, removedIds: [holdId] });
     }
 
     function setDiscordMode(mode) {
