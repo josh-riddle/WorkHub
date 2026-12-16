@@ -1692,17 +1692,25 @@
       const now = new Date();
       const mon = getMondayOfWeek(now);
       const out = {};
-      Object.keys(holdsObj).forEach(function(k) {
-        const list = holdsObj[k];
+      Object.keys(holdsObj).forEach(function(rawKey) {
+        const list = holdsObj[rawKey];
         if (!Array.isArray(list) || list.length === 0) return;
+        const k = String(rawKey || '').trim();
         const dayIdx = DAYS.indexOf(k);
+        let targetKey = k;
         if (dayIdx !== -1) {
           const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + dayIdx);
-          const dk = formatDateKey(d);
-          out[dk] = (out[dk] || []).concat(list);
+          targetKey = formatDateKey(d);
         } else {
-          out[k] = (out[k] || []).concat(list);
+          const isoMatch = k.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+          const usMatch = k.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+          if (isoMatch) {
+            targetKey = isoMatch[1] + '-' + isoMatch[2].padStart(2, '0') + '-' + isoMatch[3].padStart(2, '0');
+          } else if (usMatch) {
+            targetKey = usMatch[3] + '-' + usMatch[1].padStart(2, '0') + '-' + usMatch[2].padStart(2, '0');
+          }
         }
+        out[targetKey] = (out[targetKey] || []).concat(list);
       });
       return out;
     }
@@ -3081,7 +3089,10 @@
           }
           lastSyncTimeStr = minsToTimeStr(getRealNowMinutes());
           const note = document.getElementById('syncStatusNote');
-          if (note) note.textContent = 'Last synced at ' + lastSyncTimeStr + ' • Auto-sorts @default tasks';
+          if (note) {
+            const qaInfo = data.quickAddsDebug ? (' • Quick_Adds (' + data.quickAddsDebug + ')') : '';
+            note.textContent = 'Last synced at ' + lastSyncTimeStr + qaInfo;
+          }
           const afterSnap = getSyncFingerprint();
           if (afterSnap !== beforeSnap || !isBackgroundPoll) {
             saveState();
