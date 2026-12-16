@@ -72,18 +72,18 @@ self.addEventListener('fetch', function(event) {
 // Generate colored circle + category-relevant glyph icon matching block category
 function buildCategoryIconDataUrl(cat) {
   const palette = {
-    open:   { bg: '#064e3b', ring: '#10b981', fg: '#6ee7b7', glyph: '<path d="M34 52 L45 63 L68 39" fill="none" stroke="#6ee7b7" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>' },
-    ecom:   { bg: '#78350f', ring: '#f59e0b', fg: '#fcd34d', glyph: '<path d="M52 30 H34 V48 L52 66 L70 48 L52 30 Z" fill="none" stroke="#fcd34d" stroke-width="6.5" stroke-linejoin="round"/><circle cx="43" cy="39" r="3" fill="#fcd34d"/>' },
-    repair: { bg: '#4c1d95', ring: '#a855f7', fg: '#e9d5ff', glyph: '<path d="M62 34 A11 11 0 0 0 47 49 L33 63 A4 4 0 0 0 39 69 L53 55 A11 11 0 0 0 68 40 L61 47 L55 41 Z" fill="none" stroke="#e9d5ff" stroke-width="6" stroke-linejoin="round"/>' },
-    social: { bg: '#0c4a6e', ring: '#38bdf8', fg: '#bae6fd', glyph: '<path d="M50 28 L55 43 L70 48 L55 53 L50 68 L45 53 L30 48 L45 43 Z" fill="none" stroke="#bae6fd" stroke-width="6" stroke-linejoin="round"/>' },
-    hold:   { bg: '#881337', ring: '#f43f5e', fg: '#fecdd3', glyph: '<circle cx="50" cy="50" r="18" fill="none" stroke="#fecdd3" stroke-width="6.5"/><path d="M50 39 V50 L58 55" fill="none" stroke="#fecdd3" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' },
-    lunch:  { bg: '#1e293b', ring: '#64748b', fg: '#cbd5e1', glyph: '<path d="M35 42 H60 V56 A10 10 0 0 1 50 66 H45 A10 10 0 0 1 35 56 Z M60 45 H66 A5 5 0 0 1 66 55 H60" fill="none" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' }
+    open:   { bg: '#064e3b', ring: '#10b981', glyph: '<path d="M40 51 L47 58 L61 43" fill="none" stroke="#6ee7b7" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>' },
+    ecom:   { bg: '#78350f', ring: '#f59e0b', glyph: '<path d="M51 38 H40 V49 L51 60 L62 49 L51 38 Z" fill="none" stroke="#fcd34d" stroke-width="4.5" stroke-linejoin="round"/><circle cx="45.5" cy="43.5" r="2.2" fill="#fcd34d"/>' },
+    repair: { bg: '#4c1d95', ring: '#a855f7', glyph: '<path d="M58 40 A7 7 0 0 0 48 50 L39 59 A2.6 2.6 0 0 0 43 63 L52 54 A7 7 0 0 0 62 44 L57.5 48.5 L53.5 44.5 Z" fill="none" stroke="#e9d5ff" stroke-width="4.2" stroke-linejoin="round"/>' },
+    social: { bg: '#0c4a6e', ring: '#38bdf8', glyph: '<path d="M50 36 L53.5 46.5 L64 50 L53.5 53.5 L50 64 L46.5 53.5 L36 50 L46.5 46.5 Z" fill="none" stroke="#bae6fd" stroke-width="4.2" stroke-linejoin="round"/>' },
+    hold:   { bg: '#881337', ring: '#f43f5e', glyph: '<circle cx="50" cy="50" r="11.5" fill="none" stroke="#fecdd3" stroke-width="4.5"/><path d="M50 43 V50 L55 53" fill="none" stroke="#fecdd3" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    lunch:  { bg: '#1e293b', ring: '#64748b', glyph: '<path d="M40 45 H56 V54 A6.5 6.5 0 0 1 49.5 60.5 H46.5 A6.5 6.5 0 0 1 40 54 Z M56 47 H60 A3.2 3.2 0 0 1 60 53.5 H56" fill="none" stroke="#cbd5e1" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>' }
   };
   const p = palette[cat] || palette.open;
 
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">' +
-      '<circle cx="50" cy="50" r="44" fill="' + p.bg + '" stroke="' + p.ring + '" stroke-width="7"/>' +
+      '<circle cx="50" cy="50" r="27" fill="' + p.bg + '" stroke="' + p.ring + '" stroke-width="5"/>' +
       p.glyph +
     '</svg>';
 
